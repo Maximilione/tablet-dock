@@ -1,0 +1,196 @@
+{
+  "port": 8765,
+  "title": "Deck",
+  "grid": {
+    "columns": 4,
+    "rows": 3
+  },
+  "pages": [
+    {
+      "name": "Lavoro",
+      "buttons": [
+        {
+          "label": "Microfono",
+          "icon": "microphone.svg",
+          "color": "#8a1c1c",
+          "action": {
+            "type": "applescript",
+            "script": "set v to input volume of (get volume settings)\nif v > 0 then\nset volume input volume 0\nreturn \"Microfono OFF\"\nelse\nset volume input volume 75\nreturn \"Microfono ON\"\nend if"
+          }
+        },
+        {
+          "label": "Screenshot area",
+          "icon": "camera.svg",
+          "color": "#2b2d31",
+          "action": {
+            "type": "keys",
+            "keycode": 21,
+            "modifiers": [
+              "command",
+              "shift"
+            ]
+          }
+        },
+        {
+          "label": "Blocca Mac",
+          "icon": "lock-simple.svg",
+          "color": "#2b2d31",
+          "action": {
+            "type": "keys",
+            "key": "q",
+            "modifiers": [
+              "control",
+              "command"
+            ]
+          }
+        },
+        {
+          "label": "Teams",
+          "icon": "microsoftteams.svg",
+          "color": "#3b3f8f",
+          "action": {
+            "type": "open",
+            "app": "Microsoft Teams"
+          }
+        },
+        {
+          "label": "Figma",
+          "icon": "figma.svg",
+          "color": "#3b3f8f",
+          "action": {
+            "type": "open",
+            "app": "Figma"
+          }
+        },
+        {
+          "label": "TryPost",
+          "icon": "calendar-blank.svg",
+          "color": "#3b3f8f",
+          "action": {
+            "type": "open",
+            "url": "https://social.22hbg.com"
+          }
+        },
+        {
+          "label": "Focus",
+          "icon": "moon.svg",
+          "color": "#4a3b6b",
+          "action": {
+            "type": "shortcut",
+            "name": "Focus Lavoro"
+          }
+        },
+        {
+          "label": "Instagram",
+          "icon": "instagram.svg",
+          "color": "#7a2350",
+          "action": {
+            "type": "open",
+            "url": "https://www.instagram.com"
+          }
+        },
+        {
+          "label": "TikTok Studio",
+          "icon": "tiktok.svg",
+          "color": "#202020",
+          "action": {
+            "type": "open",
+            "url": "https://www.tiktok.com/tiktokstudio"
+          }
+        },
+        {
+          "label": "Meta Business",
+          "icon": "meta.svg",
+          "color": "#1f3f7a",
+          "action": {
+            "type": "open",
+            "url": "https://business.facebook.com"
+          }
+        },
+        {
+          "label": "LinkedIn",
+          "icon": "linkedin.svg",
+          "color": "#1f4f73",
+          "action": {
+            "type": "open",
+            "url": "https://www.linkedin.com"
+          }
+        },
+        {
+          "label": "Canva",
+          "icon": "canva.svg",
+          "color": "#1d5c5c",
+          "action": {
+            "type": "open",
+            "url": "https://www.canva.com"
+          }
+        }
+      ],
+      "icon": "briefcase.svg"
+    },
+    {
+      "name": "Musica",
+      "buttons": [
+        {
+          "label": "Brano prec.",
+          "icon": "skip-back.svg",
+          "color": "#1d5c3a",
+          "action": {
+            "type": "applescript",
+            "script": "if application \"Music\" is running then tell application \"Music\" to previous track"
+          }
+        },
+        {
+          "label": "Play / Pausa",
+          "icon": "play-pause.svg",
+          "color": "#1d5c3a",
+          "action": {
+            "type": "applescript",
+            "script": "if application \"Music\" is running then tell application \"Music\" to playpause"
+          }
+        },
+        {
+          "label": "Brano succ.",
+          "icon": "skip-forward.svg",
+          "color": "#1d5c3a",
+          "action": {
+            "type": "applescript",
+            "script": "if application \"Music\" is running then tell application \"Music\" to next track"
+          }
+        },
+        {
+          "label": "Volume -",
+          "icon": "speaker-low.svg",
+          "color": "#2b2d31",
+          "action": {
+            "type": "applescript",
+            "script": "set volume output volume ((output volume of (get volume settings)) - 10)"
+          }
+        },
+        {
+          "label": "Volume +",
+          "icon": "speaker-high.svg",
+          "color": "#2b2d31",
+          "action": {
+            "type": "applescript",
+            "script": "set volume output volume ((output volume of (get volume settings)) + 10)"
+          }
+        },
+        {
+          "label": "Audio muto",
+          "icon": "speaker-x.svg",
+          "color": "#2b2d31",
+          "action": {
+            "type": "applescript",
+            "script": "set m to output muted of (get volume settings)\nset volume output muted (not m)\nif m then\nreturn \"Audio attivo\"\nelse\nreturn \"Audio muto\"\nend if"
+          }
+        }
+      ],
+      "icon": "music-notes.svg",
+      "music_player": true
+    }
+  ],
+  "calendar_enabled": true,
+  "contextual_pages_enabled": false,
+  "contextual_pages": {}
+}

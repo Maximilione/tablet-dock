@@ -1,0 +1,12 @@
+# segreti e stato locale
+.token
+backups/
+config.json.bak-*
+# generati
+__pycache__/
+*.pyc
+helper/calendar-helper
+.artwork_tmp*
+.impeccable/
+.DS_Store
+helper/calendar-helper.tmp

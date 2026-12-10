@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Deck">
+<meta name="format-detection" content="telephone=no">
+<title>Deck</title>
+<style>
+html, body {
+  margin: 0; padding: 0; min-height: 100.3%;
+  background:
+    radial-gradient(900px 600px at 15% -10%, #15181f 0%, transparent 60%),
+    radial-gradient(760px 520px at 108% 12%, #10131a 0%, transparent 55%),
+    linear-gradient(160deg, #050608 0%, #0a0c12 45%, #030304 100%);
+  color: #f2f2f2;
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: rgba(0,0,0,0);
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; -webkit-box-sizing: border-box; }
+.glass {
+  background: linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 10px 24px rgba(0,0,0,0.45);
+}
+#grid { position: absolute; left: 0; right: 0; top: 0; bottom: 0; touch-action: manipulation; }
+.scroller { overflow-x: hidden; overflow-y: scroll; -webkit-overflow-scrolling: touch; }
+.bchip { position: relative; margin: 0 auto 8px; background: rgba(255,255,255,0.13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 6px 14px rgba(0,0,0,0.35); color: #fff; text-align: center; }
+.bchip-emoji { display: block; }
+#claude { position: absolute; left: 0; right: 0; top: 0; bottom: 0; touch-action: manipulation; display: none; }
+#calgrid { position: absolute; left: 0; right: 0; top: 0; bottom: 0; touch-action: manipulation; display: none; }
+/* tab Calendario: mese a sinistra (celle vetro), agenda del giorno a destra */
+.calhead { position: absolute; height: 56px; }
+.calhead-month { position: absolute; left: 4px; top: 6px; font-size: 30px; font-weight: 800; color: #fff; letter-spacing: -0.6px; line-height: 44px; white-space: nowrap; }
+.calhead-month span { color: #FF453A; font-weight: 700; margin-left: 8px; }
+.calnav {
+  position: absolute; top: 6px; width: 44px; height: 44px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 14px rgba(0,0,0,0.35);
+  -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s;
+}
+.calnav.down, .calpill.down { -webkit-transform: scale(0.92); transform: scale(0.92); }
+.calnav-chev { position: absolute; left: 17px; top: 16px; width: 11px; height: 11px; border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff;
+  -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+.calnav-next .calnav-chev { left: 13px; -webkit-transform: rotate(-135deg); transform: rotate(-135deg); }
+.calpill { position: absolute; top: 6px; height: 44px; line-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 700; color: #FF453A;
+  background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.03));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 14px rgba(0,0,0,0.35);
+  -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+.calwd { position: absolute; height: 24px; line-height: 24px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: rgba(255,255,255,0.5); }
+.calwd-we { color: rgba(255,255,255,0.32); }
+.calcell {
+  position: absolute; box-sizing: border-box; -webkit-box-sizing: border-box; border-radius: 14px; padding: 6px 6px 0; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,0.065), rgba(255,255,255,0.02));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1); color: #e8e8ec;
+  -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s;
+}
+.calcell.down { -webkit-transform: scale(0.95); transform: scale(0.95); }
+.calcell-out { background: none; box-shadow: none; color: rgba(255,255,255,0.22); }
+.calcell-we .calcell-num { color: rgba(255,255,255,0.55); }
+.calcell-sel { background: linear-gradient(180deg, rgba(255,255,255,0.17), rgba(255,255,255,0.07));
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.35), inset 0 1px 0 rgba(255,255,255,0.3), 0 8px 18px rgba(0,0,0,0.4); }
+.calcell-num { width: 26px; height: 26px; line-height: 26px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.calcell-today .calcell-num { background: #FF453A; color: #fff; box-shadow: 0 3px 10px rgba(255,69,58,0.45); }
+.calpill-ev { height: 17px; line-height: 17px; margin-bottom: 2px; padding: 0 4px 0 6px; border-radius: 5px; position: relative;
+  font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calpill-ev i { position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 2px; }
+.calmore { font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,0.5); padding-left: 6px; line-height: 14px; }
+
+.calday { position: absolute; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 18px rgba(0,0,0,0.4); }
+.calday-head { position: absolute; left: 20px; right: 20px; top: 16px; height: 74px; }
+.calday-wd { font-size: 13px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: #FF453A; }
+.calday-date { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -0.5px; margin-top: 2px; white-space: nowrap; }
+.calday-count { position: absolute; right: 0; top: 0; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.45); }
+.calday-list { position: absolute; left: 0; right: 0; top: 94px; bottom: 0; padding: 0 14px 14px; }
+.calempty { text-align: center; padding-top: 70px; font-size: 15px; font-weight: 600; color: rgba(255,255,255,0.45); }
+.calempty-icon { display: block; width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 15px; position: relative;
+  background: rgba(255,255,255,0.07); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14); }
+
+/* scheda evento (anteprima) */
+.calev { position: relative; border-radius: 16px; padding: 12px 14px 13px 20px; margin-bottom: 10px; overflow: hidden;
+  background: rgba(255,255,255,0.07); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+  -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+.calev.down { -webkit-transform: scale(0.97); transform: scale(0.97); }
+.calev-bar { position: absolute; left: 7px; top: 12px; bottom: 12px; width: 4px; border-radius: 2px; }
+.calev-time { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.calev-title { font-size: 17px; font-weight: 700; color: #fff; line-height: 1.25; margin-top: 3px; letter-spacing: -0.2px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.calev-meta { font-size: 13px; color: rgba(255,255,255,0.6); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calev-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 6px; vertical-align: 0; }
+.calev-notes { font-size: 12.5px; color: rgba(255,255,255,0.45); line-height: 1.35; margin-top: 6px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+#tabs {
+  position: absolute; left: 16px; right: 16px; bottom: 14px; height: 72px;
+  border-radius: 26px; -webkit-tap-highlight-color: rgba(0,0,0,0); z-index: 3;
+}
+.tab {
+  position: absolute; top: 6px; bottom: 6px; box-sizing: border-box; -webkit-box-sizing: border-box;
+  text-align: center; color: rgba(255,255,255,0.55); border-radius: 20px;
+  -webkit-transition: background 0.2s, color 0.2s; transition: background 0.2s, color 0.2s;
+}
+.tab.active { color: #fff; background: rgba(255,255,255,0.12); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18); }
+.tab-icon {
+  display: block; width: 26px; height: 26px; margin: 8px auto 4px; background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+.tab.active .tab-icon { background-color: #0A84FF; }
+.tab-label { display: block; font-size: 11px; font-weight: 600; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+.tab-badge {
+  position: absolute; top: 4px; left: 50%; margin-left: 8px; min-width: 18px; padding: 0 5px;
+  border-radius: 999px; background: #FF453A; color: #fff; font-size: 11px;
+  font-weight: 700; line-height: 18px; text-align: center; box-sizing: border-box; -webkit-box-sizing: border-box;
+}
+
+
+body.on-home #calSeg, body.on-home #npSeg { visibility: hidden; }
+body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
+.hcard { position: absolute; border-radius: 22px; padding: 14px 16px; box-sizing: border-box; -webkit-box-sizing: border-box; overflow: hidden;
+  -webkit-transition: background 0.5s; transition: background 0.5s; }
+.hcard-head { height: 30px; margin-bottom: 14px; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.hcard-app { width: 28px; height: 28px; border-radius: 8px; position: relative; margin-right: 10px; -webkit-flex: none; flex: none; }
+.hcard-title { -webkit-flex: 1; flex: 1; font-size: 16px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hcard-more { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.45); padding-left: 8px; }
+.hcard-body { position: relative; }
+.hrow { height: 40px; box-sizing: border-box; -webkit-box-sizing: border-box; border-top: 1px solid rgba(255,255,255,0.07);
+  display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.hrow:first-child { border-top: none; }
+.hsess { height: 58px; margin-bottom: 8px; padding: 9px 12px; border-radius: 14px; box-sizing: border-box; -webkit-box-sizing: border-box;
+  background: rgba(255,255,255,0.06); -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s; }
+.hsess.down { -webkit-transform: scale(0.97); transform: scale(0.97); background: rgba(255,255,255,0.12); }
+.hsess-top { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.hsess-sub { font-size: 12.5px; color: rgba(255,255,255,0.6); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hdot { width: 9px; height: 9px; border-radius: 50%; margin-right: 10px; -webkit-flex: none; flex: none; }
+.hrow-main { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hrow-side { font-size: 12.5px; color: rgba(255,255,255,0.55); padding-left: 8px; white-space: nowrap; }
+.hempty { font-size: 14px; color: rgba(255,255,255,0.5); padding-top: 8px; }
+.hm-art { position: absolute; left: 0; top: 0; border-radius: 14px; background: rgba(255,255,255,0.08); opacity: 0;
+  box-shadow: 0 12px 24px rgba(0,0,0,0.45); -webkit-transition: opacity 0.3s; transition: opacity 0.3s; }
+.hm-ph { opacity: 1; box-shadow: inset 0 1px 0 rgba(255,255,255,0.12); }
+.hm-info { position: absolute; top: 0; bottom: 0; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; }
+.hm-title { font-size: 19px; font-weight: 700; color: #fff; line-height: 1.2; letter-spacing: -0.3px;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.hm-artist { font-size: 15px; color: rgba(255,255,255,0.7); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-ctrl { position: absolute; right: 0; display: -webkit-box; display: -webkit-flex; display: flex; }
+.hm-btn { width: 54px; height: 54px; margin: 0 0 0 12px; }
+.hm-btn .wctrlicon { width: 22px; height: 22px; }
+#home { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: none; touch-action: manipulation; }
+.htile-glyph {
+  position: absolute; left: 22%; top: 22%; width: 56%; height: 56%; background-color: #fff;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+
+#player { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: none; overflow: hidden;
+  -webkit-transition: background 0.5s; transition: background 0.5s; }
+#pArt {
+  position: absolute; border-radius: 18px; background: rgba(255,255,255,0.08); object-fit: cover; opacity: 0;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.55);
+  -webkit-transition: opacity 0.3s; transition: opacity 0.3s;
+}
+#pArtPh { position: absolute; border-radius: 18px; background: rgba(255,255,255,0.07); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12); }
+#pArtPh .pglyph { background-color: rgba(255,255,255,0.25); }
+#pInfo { position: absolute; text-align: left;
+  display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
+#pTitle { font-size: 32px; font-weight: 700; color: #fff; line-height: 1.15; letter-spacing: -0.4px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#pArtist { font-size: 20px; font-weight: 500; color: rgba(255,255,255,0.72); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pSource { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.5); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+#pCtrl { margin: 34px 0 0; width: 284px; height: 88px; position: relative; }
+.pbtn {
+  position: absolute; top: 0; border-radius: 999px; background: rgba(255,255,255,0.14);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
+  -webkit-transition: -webkit-transform 0.15s, background 0.15s; transition: transform 0.15s, background 0.15s;
+}
+.pbtn.down { -webkit-transform: scale(0.92); transform: scale(0.92); background: rgba(255,255,255,0.26); }
+.pbtn.main { background: #fff; }
+.pbtn.main .pglyph { background-color: #111; }
+.pglyph {
+  position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; background-color: #fff;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+#pExtra { position: relative; margin: 26px 0 0; height: 64px; }
+#pExtra .btn { top: 0; border-radius: 999px; background: rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22); }
+#pExtra .btn .pglyph { left: 31%; top: 31%; width: 38%; height: 38%; }
+#pExtra .btn.down { -webkit-transform: scale(0.92); transform: scale(0.92); background: rgba(255,255,255,0.26); opacity: 1; }
+
+/* status bar stile CarPlay: niente pillola, ora a sinistra, capsule con icona, stato Mac a destra */
+#calBar {
+  position: absolute; left: 22px; right: 22px; top: 12px; height: 42px; box-sizing: border-box; z-index: 2;
+  -webkit-box-sizing: border-box; display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-align-items: center; align-items: center;
+  -webkit-tap-highlight-color: rgba(0,0,0,0);
+}
+#clockSeg { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 19px; font-weight: 700; color: #fff; letter-spacing: -0.3px; margin-right: 14px; }
+#calSeg, #npSeg {
+  -webkit-flex: 0 1 auto; flex: 0 1 auto; min-width: 0; height: 30px; line-height: 30px; box-sizing: border-box; -webkit-box-sizing: border-box;
+  padding: 0 12px 0 32px; margin-right: 8px; border-radius: 999px; position: relative;
+  background: rgba(255,255,255,0.08); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+  font-size: 13px; font-weight: 600; color: #e4e5e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#calSeg::before, #npSeg::before, .sicon {
+  content: ''; position: absolute; left: 11px; top: 8px; width: 14px; height: 14px; background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+#calSeg::before { background-color: #FF6961; -webkit-mask-image: url(/icons/calendar-blank.svg); mask-image: url(/icons/calendar-blank.svg); }
+#npSeg { display: none; }
+#npSeg::before { background-color: #FF6B8B; -webkit-mask-image: url(/icons/music-notes.svg); mask-image: url(/icons/music-notes.svg); }
+#statSeg {
+  -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-left: auto; color: rgba(255,255,255,0.75); font-size: 13px; font-weight: 600;
+  white-space: nowrap; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+}
+.sitem { position: relative; padding-left: 21px; margin-left: 16px; }
+.sitem .sicon { left: 0; top: 1px; width: 16px; height: 16px; }
+.sitem.charging .sicon { background-color: #30D158; }
+
+.wctrlbtn {
+  width: 34px; height: 34px; margin-left: 6px; border: none; border-radius: 999px;
+  background: rgba(255,255,255,0.12); display: -webkit-box; display: -webkit-flex; display: flex;
+  align-items: center; justify-content: center; -webkit-tap-highlight-color: rgba(0,0,0,0);
+}
+.wctrlbtn:active, .wctrlbtn.down { background: rgba(255,255,255,0.26); }
+.wctrlicon {
+  display: block; width: 15px; height: 15px; background-color: #fff;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+
+/* foglio evento/giorno: centrato sopra un velo scuro, tap sul velo chiude */
+#calScrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 4; display: none; background: rgba(0,0,0,0.55); }
+#calOverlay {
+  position: absolute; left: 50%; width: 600px; margin-left: -300px; top: 78px;
+  overflow: hidden; background: #1c1c21; border-radius: 26px;
+  display: none; z-index: 5; box-sizing: border-box; -webkit-box-sizing: border-box;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 24px 60px rgba(0,0,0,0.7);
+}
+#calOverlay .calov-head { position: relative; padding: 22px 76px 16px 24px; }
+#calOverlay .calov-chip { width: 48px; height: 48px; border-radius: 13px; margin-bottom: 14px; position: relative;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 6px 14px rgba(0,0,0,0.35); }
+#calOverlay .calov-chip span { position: absolute; left: 12px; top: 12px; width: 24px; height: 24px; background-color: #fff;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
+#calOverlay .calov-kicker { font-size: 13px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: #FF453A; }
+#calOverlay .calov-title { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -0.5px; line-height: 1.2; margin-top: 4px; }
+#calOverlay .calov-sub { font-size: 16px; font-weight: 600; color: rgba(255,255,255,0.7); margin-top: 6px; }
+#calOverlay .calov-body { padding: 0 24px 24px; }
+#calOverlay .calov-row { padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+#calOverlay .calov-label { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 4px; }
+#calOverlay .calov-val { font-size: 15px; color: #fff; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; }
+#calOverlay .calov-notes { color: rgba(255,255,255,0.75); font-size: 14px; }
+#calOverlay .calev { background: rgba(255,255,255,0.06); }
+#calClose { position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; line-height: 44px; border-radius: 999px; text-align: center;
+  font-size: 17px; font-weight: 700; color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18); z-index: 1; }
+
+.btn {
+  position: absolute; box-sizing: border-box; -webkit-box-sizing: border-box;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 18px rgba(0,0,0,0.4);
+  color: #fff; text-align: center;
+  overflow: hidden; -webkit-transition: -webkit-transform 0.15s, opacity 0.08s;
+  transition: transform 0.15s, opacity 0.08s;
+}
+.btn.down { -webkit-transform: scale(0.96); transform: scale(0.96); opacity: 0.85; }
+.btn.ok { box-shadow: inset 0 0 0 1px rgba(48,209,88,0.6), inset 0 1px 0 rgba(255,255,255,0.22), 0 0 16px rgba(48,209,88,0.25); }
+.btn.err { box-shadow: inset 0 0 0 1px rgba(255,69,58,0.6), inset 0 1px 0 rgba(255,255,255,0.22), 0 0 16px rgba(255,69,58,0.25); }
+.btn .label { display: block; padding: 0 6px; font-weight: 600; line-height: 1.2; color: #f2f2f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn .widget { display: block; padding: 0 6px; line-height: 1.15; opacity: 0.8; }
+
+/* sessioni Claude: tile vetro come i pulsanti, chip stato colorato */
+.csess {
+  position: absolute; box-sizing: border-box; -webkit-box-sizing: border-box;
+  border-radius: 20px; color: #fff; padding: 16px 18px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 18px rgba(0,0,0,0.4);
+  -webkit-transition: -webkit-transform 0.15s; transition: transform 0.15s;
+}
+.csess.down { -webkit-transform: scale(0.97); transform: scale(0.97); }
+.csess-head { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.csess-badge {
+  width: 40px; height: 40px; border-radius: 11px; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-right: 12px; color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 6px 14px rgba(0,0,0,0.35);
+  display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+}
+.csess-badge-dot { width: 12px; height: 12px; border-radius: 999px; background: currentColor; display: none; }
+.csess-badge-icon {
+  width: 20px; height: 20px; background-color: currentColor; display: none;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+.csess-statelabel {
+  font-size: 13px; font-weight: 700; -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.csess-time { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.5); -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.csess-proj { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; margin-top: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.csess-branch {
+  display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  font-size: 13px; color: rgba(255,255,255,0.55); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.csess-branch-icon {
+  width: 13px; height: 13px; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-right: 6px; background-color: currentColor;
+  -webkit-mask-image: url(/icons/git-branch.svg); mask-image: url(/icons/git-branch.svg);
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+}
+.csess-title {
+  font-size: 15px; line-height: 1.4; color: rgba(255,255,255,0.82); margin-top: 12px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.csess.state-working .csess-badge, .csess.state-new .csess-badge { background: linear-gradient(160deg, #0A84FF, #0060c9); }
+.csess.state-working .csess-statelabel, .csess.state-new .csess-statelabel { color: #6cb4ff; }
+.csess.state-working .csess-badge-dot, .csess.state-new .csess-badge-dot { display: block; }
+.csess.state-waiting .csess-badge { background: linear-gradient(160deg, #FF9F0A, #c77600); }
+.csess.state-waiting .csess-statelabel { color: #ffc266; }
+.csess.state-waiting .csess-badge-icon { display: block; -webkit-mask-image: url(/icons/bell.svg); mask-image: url(/icons/bell.svg); }
+.csess.state-done .csess-badge { background: linear-gradient(160deg, #30D158, #1f9a40); }
+.csess.state-done .csess-statelabel { color: #7ee49a; }
+.csess.state-done .csess-badge-icon { display: block; -webkit-mask-image: url(/icons/check-circle.svg); mask-image: url(/icons/check-circle.svg); }
+.csess.state-interrupted .csess-badge { background: linear-gradient(160deg, #8E8E93, #5d5d62); }
+.csess.state-interrupted .csess-statelabel { color: rgba(255,255,255,0.7); }
+.csess.state-interrupted .csess-badge-icon { display: block; -webkit-mask-image: url(/icons/moon.svg); mask-image: url(/icons/moon.svg); }
+.csess.state-error .csess-badge { background: linear-gradient(160deg, #FF453A, #c42a21); }
+.csess.state-error .csess-statelabel { color: #ff8f87; }
+.csess.state-error .csess-badge-icon { display: block; -webkit-mask-image: url(/icons/x-circle.svg); mask-image: url(/icons/x-circle.svg); }
+
+@-webkit-keyframes csessPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes csessPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.csess.state-working .csess-badge-dot, .csess.state-new .csess-badge-dot, .csess.state-waiting .csess-badge-icon {
+  -webkit-animation: csessPulse 2.2s ease-in-out infinite; animation: csessPulse 2.2s ease-in-out infinite;
+}
+
+#claudeEmpty {
+  position: absolute; left: 0; right: 0; top: 46%; text-align: center;
+  font-size: 15px; color: #9a9aa0; padding: 0 30px;
+}
+#toast {
+  position: absolute; left: 50%; top: 20px; width: 360px; margin-left: -180px;
+  padding: 12px 16px; box-sizing: border-box; -webkit-box-sizing: border-box;
+  border-radius: 999px; background: rgba(28,28,32,0.85); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 22px rgba(0,0,0,0.4);
+  font-size: 15px; text-align: center; opacity: 0; pointer-events: none;
+  -webkit-transition: opacity 0.25s, -webkit-transform 0.25s; transition: opacity 0.25s, transform 0.25s;
+  -webkit-transform: translateY(-6px); transform: translateY(-6px);
+}
+#toast.show { opacity: 1; -webkit-transform: translateY(0); transform: translateY(0); }
+#status {
+  position: absolute; left: 0; right: 0; top: 40%; text-align: center;
+  font-size: 18px; color: #9a9aa0; padding: 0 30px;
+}
+#fpsCounter {
+  position: absolute; bottom: 80px; right: 20px; z-index: 50;
+  background: rgba(0,0,0,0.6); color: #30d158; font-size: 11px; font-weight: 700;
+  padding: 3px 9px; border-radius: 999px; display: none;
+}
+</style>
+</head>
+<body>
+<div id="calBar"><div id="clockSeg"></div><div id="calSeg"></div><div id="npSeg"></div><div id="statSeg"></div></div>
+<div id="calScrim"></div>
+<div id="calOverlay"></div>
+<div id="grid" class="scroller"></div>
+<div id="claude" class="scroller"><div id="claudeEmpty">Carico sessioni…</div></div>
+<div id="calgrid"></div>
+<div id="home"></div>
+<div id="player">
+  <div id="pArtPh"><span class="pglyph" style="-webkit-mask-image:url(/icons/music-notes.svg);mask-image:url(/icons/music-notes.svg)"></span></div>
+  <img id="pArt" alt="">
+  <div id="pInfo">
+    <div id="pTitle">Nessuna riproduzione</div>
+    <div id="pArtist"></div>
+    <div id="pSource"></div>
+    <div id="pCtrl">
+      <div class="pbtn" id="pPrev"><span class="pglyph" style="-webkit-mask-image:url(/icons/skip-back.svg);mask-image:url(/icons/skip-back.svg)"></span></div>
+      <div class="pbtn main" id="pPlay"><span class="pglyph" style="-webkit-mask-image:url(/icons/play-pause.svg);mask-image:url(/icons/play-pause.svg)"></span></div>
+      <div class="pbtn" id="pNext"><span class="pglyph" style="-webkit-mask-image:url(/icons/skip-forward.svg);mask-image:url(/icons/skip-forward.svg)"></span></div>
+    </div>
+  </div>
+  <div id="pExtra"></div>
+</div>
+<div id="tabs" class="glass"></div>
+<div id="status">Connessione al Mac…</div>
+<div id="toast" class="glass"></div>
+<div id="fpsCounter"></div>
+<script src="tokens.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var GAP = 10;
+  var TAB_HEIGHT = 86;
+  var REFRESH_MS = 30000;
+  var CLAUDE_REFRESH_MS = 2000;
+  var CAL_REFRESH_MS = 60000;
+  var CAL_HEIGHT = 66;
+  var VTAB_ICONS = { home: 'house.svg', claude: 'sparkle.svg', calendar: 'calendar-blank.svg' };
+  var TILE_COLORS = [
+    ['#0A84FF', '#0060c9'], ['#BF5AF2', '#8a3fb5'], ['#FF375F', '#c41e45'],
+    ['#30D158', '#1f9a40'], ['#FF9F0A', '#c77600'], ['#64D2FF', '#2b9fcc']
+  ];
+  var VTAB_COLORS = { claude: ['#FF9F0A', '#d9740a'], calendar: ['#FF453A', '#c42a21'] };
+  var NP_REFRESH_MS = 7000;
+  var STAT_REFRESH_MS = 45000;
+  var FRONTMOST_REFRESH_MS = 3500;
+  var MANUAL_TAB_COOLDOWN_MS = 15000;
+
+  var STATE_LABEL = {
+    working: 'Al lavoro', 'new': 'Al lavoro', waiting: 'Ti aspetta',
+    done: 'Finita', interrupted: 'Interrotta', error: 'Errore'
+  };
+
+  var gridEl = document.getElementById('grid');
+  var claudeEl = document.getElementById('claude');
+  var claudeEmptyEl = document.getElementById('claudeEmpty');
+  var calgridEl = document.getElementById('calgrid');
+  var homeEl = document.getElementById('home');
+  var playerEl = document.getElementById('player');
+  var pArtEl = document.getElementById('pArt');
+  var pArtPhEl = document.getElementById('pArtPh');
+  var pInfoEl = document.getElementById('pInfo');
+  var pTitleEl = document.getElementById('pTitle');
+  var pArtistEl = document.getElementById('pArtist');
+  var pSourceEl = document.getElementById('pSource');
+  var pExtraEl = document.getElementById('pExtra');
+  var pPrevEl = document.getElementById('pPrev');
+  var pPlayEl = document.getElementById('pPlay');
+  var pNextEl = document.getElementById('pNext');
+  var tabsEl = document.getElementById('tabs');
+  var statusEl = document.getElementById('status');
+  var toastEl = document.getElementById('toast');
+  var clockSegEl = document.getElementById('clockSeg');
+  var calSegEl = document.getElementById('calSeg');
+  var npSegEl = document.getElementById('npSeg');
+  var statSegEl = document.getElementById('statSeg');
+  var calOverlayEl = document.getElementById('calOverlay');
+  var calScrimEl = document.getElementById('calScrim');
+  var artColorCanvas = document.createElement('canvas');
+  artColorCanvas.width = 8; artColorCanvas.height = 8;
+  var artColorCtx = artColorCanvas.getContext && artColorCanvas.getContext('2d');
+  var lastArtKey = null;
+  var lastArtSrc = null;
+  var lastTintBg = '';
+  var lastCalAuthorized = null;
+  var fpsCounterEl = document.getElementById('fpsCounter');
+  var DEBUG_MODE = /[?&]debug=1(&|$)/.test(window.location.search);
+
+  var config = null;
+  var configJson = '';
+  var page = 'home';
+  // ?page=claude|calendar|N: apre direttamente una sezione (comodo per i test)
+  (function () {
+    var m = /[?&]page=([^&]+)/.exec(location.search);
+    if (m) { page = /^\d+$/.test(m[1]) ? parseInt(m[1], 10) : decodeURIComponent(m[1]); }
+  })();
+  var toastTimer = null;
+  var token = readToken();
+  var claudeBoxes = {};
+  var calHeight = 0;
+  var lastCalEvents = [];
+  var lastManualTabAt = 0;
+  var widgetEls = { clock: [], nowplaying: [], macstatus: [] };
+  var lastNowPlayingData = null;
+  var lastMacStatusData = null;
+  var CLOCK_WIDGET_MS = 15000;
+
+  var MONTH_NAMES = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+    'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+  var MONTH_SHORT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+  var WEEKDAY_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+  var CAL_PALETTE = ['#4a9eff', '#3ddc84', '#d98f1c', '#ff4d4d', '#b06cff', '#3ddccf'];
+  var calToday = new Date();
+  var calViewYear = calToday.getFullYear();
+  var calViewMonth = calToday.getMonth() + 1;
+  var calMonthCache = {};
+  var WEEKDAY_LONG = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+  var calSelKey = null;      // giorno selezionato nella tab Calendario (YYYY-MM-DD)
+  var calCellEls = {};       // YYYY-MM-DD -> cella della griglia
+  var calDayEl = null;       // pannello agenda del giorno
+  var calByDay = {};         // YYYY-MM-DD -> eventi del mese visualizzato
+  var calLastData = null;
+  var calOpenEvIdx = -1;     // ?calev=N: apre il dettaglio dell'N-esimo evento (test)
+  // ?calday=YYYY-MM-DD: apre la tab su quel giorno (comodo per i test)
+  (function () {
+    var m = /[?&]calday=(\d{4})-(\d{2})-(\d{2})/.exec(location.search);
+    if (m) { calViewYear = +m[1]; calViewMonth = +m[2]; calSelKey = m[1] + '-' + m[2] + '-' + m[3]; }
+    var n = /[?&]calev=(\d+)/.exec(location.search);
+    if (n) { calOpenEvIdx = +n[1]; }
+  })();
+
+  function readToken() {
+    var m = /[?&]t=([^&#]*)/.exec(window.location.search);
+    var t = m ? decodeURIComponent(m[1]) : '';
+    try {
+      if (t) { window.localStorage.setItem('deckToken', t); }
+      else { t = window.localStorage.getItem('deckToken') || ''; }
+    } catch (e) {}
+    return t;
+  }
+
+  function request(method, path, body, done) {
+    var r = new XMLHttpRequest();
+    var url = path + (path.indexOf('?') === -1 ? '?' : '&') + 't=' + encodeURIComponent(token);
+    r.open(method, url, true);
+    r.timeout = 20000;
+    r.onreadystatechange = function () {
+      if (r.readyState !== 4) { return; }
+      var data = null;
+      try { data = JSON.parse(r.responseText); } catch (e) {}
+      done(r.status, data, r.responseText);
+    };
+    r.ontimeout = function () { done(0, null, ''); };
+    if (body) {
+      r.setRequestHeader('Content-Type', 'application/json');
+      r.send(JSON.stringify(body));
+    } else {
+      r.send();
+    }
+  }
+
+  function showStatus(text) {
+    statusEl.textContent = text;
+    statusEl.style.display = text ? 'block' : 'none';
+  }
+
+  function toast(text) {
+    if (!text) { return; }
+    toastEl.textContent = text;
+    toastEl.className = 'show';
+    if (toastTimer) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { toastEl.className = ''; }, 1800);
+  }
+
+  function loadConfig() {
+    if (!token) {
+      showStatus('Manca il token. Apri l\'indirizzo completo mostrato dal Mac.');
+      return;
+    }
+    request('GET', '/api/config', null, function (status, data, raw) {
+      if (status === 200 && data) {
+        if (raw !== configJson) {
+          configJson = raw;
+          config = data;
+          document.title = config.title || 'Deck';
+          if (config.claude_enabled === false && page === 'claude') { page = 'home'; }
+          render();
+        }
+        showStatus('');
+      } else if (status === 403) {
+        showStatus('Token non valido. Apri l\'indirizzo completo mostrato dal Mac.');
+      } else if (status === 0) {
+        if (!config) { showStatus('Mac non raggiungibile. Controlla Wi-Fi e server.'); }
+      } else {
+        showStatus((data && data.error) || ('Errore ' + status));
+      }
+    });
+  }
+
+  function formatAge(sec) {
+    sec = sec || 0;
+    if (sec < 60) { return sec + 's'; }
+    var m = Math.floor(sec / 60);
+    if (m < 60) { return m + 'm'; }
+    var h = Math.floor(m / 60);
+    return h + 'h' + (m % 60) + 'm';
+  }
+
+  function clockText() {
+    var d = new Date();
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function macStatusText(data) {
+    if (!data) { return '—'; }
+    var parts = [];
+    if (data.battery_percent !== null && data.battery_percent !== undefined) { parts.push(data.battery_percent + '%'); }
+    if (data.wifi) { parts.push(data.wifi); }
+    return parts.length ? parts.join(' · ') : '—';
+  }
+
+  function widgetText(kind) {
+    if (kind === 'clock') { return clockText(); }
+    if (kind === 'nowplaying') {
+      if (lastNowPlayingData && lastNowPlayingData.playing) {
+        return '♪ ' + (lastNowPlayingData.title || lastNowPlayingData.artist || '');
+      }
+      return '—';
+    }
+    if (kind === 'macstatus') { return macStatusText(lastMacStatusData); }
+    return '';
+  }
+
+  function refreshWidgetTexts(kind) {
+    var arr = widgetEls[kind];
+    if (!arr || !arr.length) { return; }
+    var text = widgetText(kind);
+    for (var i = 0; i < arr.length; i++) { arr[i].textContent = text; }
+  }
+
+  function configPageIndex() {
+    // page 'claude' = tab virtuale; le pagine reali del config iniziano da 1 nella barra tab.
+    return page - 1;
+  }
+
+  function claudeOn() { return config.claude_enabled !== false; }
+  function calOn() { return !!(config && config.calendar_enabled === true); }
+  function contextualOn() { return !!(config && config.contextual_pages_enabled === true); }
+
+  function pageIsPlayer() {
+    if (typeof page !== 'number') { return false; }
+    var pg = config.pages[page - 1];
+    return !!(pg && pg.music_player);
+  }
+
+  function sectionList(forHome) {
+    var list = [];
+    if (claudeOn()) { list.push({ key: 'claude', label: 'Claude', icon: VTAB_ICONS.claude, colors: VTAB_COLORS.claude, badge: true }); }
+    if (calOn()) { list.push({ key: 'calendar', label: 'Calendario', icon: VTAB_ICONS.calendar, colors: VTAB_COLORS.calendar }); }
+    for (var p = 0; p < config.pages.length; p++) {
+      var pg = config.pages[p];
+      if (forHome && pg.hide_on_home) { continue; }
+      list.push({ key: p + 1, label: pg.name || ('Pagina ' + (p + 1)), icon: pg.icon || 'squares-four.svg', colors: TILE_COLORS[p % TILE_COLORS.length] });
+    }
+    return list;
+  }
+
+  function maskStyle(el, file) {
+    el.style.webkitMaskImage = 'url(/icons/' + file + ')';
+    el.style.maskImage = 'url(/icons/' + file + ')';
+  }
+
+  function render() {
+    if (!config) { return; }
+    var cols = Math.max(1, config.grid && config.grid.columns || 4);
+    var rows = Math.max(1, config.grid && config.grid.rows || 3);
+    var W = window.innerWidth;
+    var H = window.innerHeight;
+    var tabH = TAB_HEIGHT;
+
+    calSegEl.style.display = calOn() ? 'block' : 'none';
+    if (!calOn()) { closeCalOverlay(); }
+
+    if (page === 'claude' && !claudeOn()) { page = 'home'; }
+    if (page === 'calendar' && !calOn()) { page = 'home'; }
+    if (typeof page === 'number' && !config.pages[page - 1]) { page = 'home'; }
+
+    calHeight = CAL_HEIGHT;
+    // in Home brano ed evento stanno gia' nei widget: fuori dalla barra in alto
+    document.body.className = page === 'home' ? 'on-home' : page === 'calendar' ? 'on-calendar' : (pageIsPlayer() ? 'on-player' : '');
+    var views = [gridEl, claudeEl, calgridEl, homeEl, playerEl];
+    for (var v = 0; v < views.length; v++) {
+      views[v].style.top = calHeight + 'px';
+      views[v].style.bottom = tabH + 'px';
+      views[v].style.display = 'none';
+    }
+    // il player colora tutto lo schermo: lo sfondo passa sotto barra in alto e dock
+    playerEl.style.top = '0px';
+    playerEl.style.bottom = '0px';
+    H -= calHeight;
+
+    if (page === 'home') {
+      homeEl.style.display = 'block';
+      renderHome(W, H - tabH);
+    } else if (page === 'claude') {
+      claudeEl.style.display = 'block';
+    } else if (page === 'calendar') {
+      calgridEl.style.display = 'block';
+      renderCalGrid();
+    } else if (pageIsPlayer()) {
+      playerEl.style.display = 'block';
+      renderPlayer(W, H - tabH);
+    } else {
+      gridEl.style.display = 'block';
+
+      // righe da config = righe visibili; il resto scorre
+      var cellW = (W - GAP * (cols + 1)) / cols;
+      var nBtn = ((config.pages[configPageIndex()] || {}).buttons || []).length;
+      // se scorre, la riga dopo sbircia: si capisce che c'e' altro sotto
+      var vis = nBtn > cols * rows ? rows - 0.35 : rows;
+      var cellH = Math.round((H - tabH - GAP * (rows + 1) + (vis < rows ? GAP : 0)) / vis);
+      gridEl.innerHTML = '';
+      gridEl.scrollTop = 0;
+      widgetEls.clock = []; widgetEls.nowplaying = []; widgetEls.macstatus = [];
+      var pageIdx = configPageIndex();
+      var buttons = (config.pages[pageIdx] && config.pages[pageIdx].buttons) || [];
+      for (var i = 0; i < buttons.length; i++) {
+        var el = buildButton(gridEl, buttons[i], Math.round(cellW), cellH, pageIdx, i, false);
+        el.style.left = Math.round(GAP + (i % cols) * (cellW + GAP)) + 'px';
+        el.style.top = Math.round(GAP + Math.floor(i / cols) * (cellH + GAP)) + 'px';
+      }
+      var spacer = mk('div', null, gridEl);
+      spacer.style.height = (GAP + Math.ceil(buttons.length / cols) * (cellH + GAP)) + 'px';
+    }
+
+    var tabs = [{ key: 'home', label: 'Home', icon: VTAB_ICONS.home }].concat(sectionList());
+    // dock ricostruito solo se cambia (config/larghezza): ricrearlo a ogni tab fa ridipingere le icone su iOS 9
+    var sig = W + '|' + configJson;
+    if (sig !== tabsSig) {
+      tabsSig = sig;
+      tabsEl.innerHTML = '';
+      var tw = Math.min(96, (W - 32 - 12) / tabs.length);
+      var dockW = Math.round(tw * tabs.length + 12);
+      tabsEl.style.left = Math.round((W - dockW) / 2) + 'px';
+      tabsEl.style.right = 'auto';
+      tabsEl.style.width = dockW + 'px';
+      for (var ti = 0; ti < tabs.length; ti++) {
+        var td = tabs[ti];
+        var tab = document.createElement('div');
+        tab.className = 'tab' + (page === td.key ? ' active' : '');
+        tab.style.left = Math.round(6 + ti * tw) + 'px';
+        tab.style.width = Math.round(tw) + 'px';
+        var ticon = document.createElement('span');
+        ticon.className = 'tab-icon';
+        maskStyle(ticon, td.icon);
+        tab.appendChild(ticon);
+        var tlabel = document.createElement('span');
+        tlabel.className = 'tab-label';
+        tlabel.textContent = td.label;
+        tab.appendChild(tlabel);
+        if (td.badge) {
+          var badge = document.createElement('span');
+          badge.id = 'claudeBadge';
+          badge.className = 'tab-badge';
+          badge.style.display = 'none';
+          tab.appendChild(badge);
+        }
+        bindTab(tab, td.key);
+        tabsEl.appendChild(tab);
+      }
+    }
+    for (var ac = 0; ac < tabsEl.childNodes.length; ac++) {
+      tabsEl.childNodes[ac].className = 'tab' + (page === tabs[ac].key ? ' active' : '');
+    }
+
+    if (claudeOn()) { renderClaudeBoxes(lastClaudeSessions); }
+  }
+
+  var STATE_DOT = { working: '#0A84FF', 'new': '#0A84FF', waiting: '#FF9F0A', done: '#30D158', interrupted: '#8E8E93', error: '#FF453A' };
+  var homeRefs = {};
+  var tabsSig = null;
+  var homeSig = null;
+
+  function mk(tag, cls, parent, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined) { e.textContent = text; }
+    if (parent) { parent.appendChild(e); }
+    return e;
+  }
+
+  function renderHome(W, areaH) {
+    var sig = W + 'x' + areaH + '|' + configJson;
+    if (sig === homeSig) { return; }
+    homeSig = sig;
+    homeEl.innerHTML = '';
+    homeRefs = {};
+    var list = sectionList(true);
+    if (!list.length) { return; }
+    var COLS = 3, GAPC = 14, M = 16;
+    // griglia a occupazione: Claude alto 2 righe, player musica largo 2 colonne
+    var used = {}, placed = [];
+    function free(r, c, cs, rs) {
+      if (c + cs > COLS) { return false; }
+      for (var y = r; y < r + rs; y++) { for (var x = c; x < c + cs; x++) { if (used[y + ',' + x]) { return false; } } }
+      return true;
+    }
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      var span = (typeof s.key === 'number' && config.pages[s.key - 1].music_player) ? 2 : 1;
+      var rspan = s.key === 'claude' ? 2 : 1;
+      var pos = 0;
+      while (!free(Math.floor(pos / COLS), pos % COLS, span, rspan)) { pos++; }
+      var r0 = Math.floor(pos / COLS), c0 = pos % COLS;
+      for (var y = r0; y < r0 + rspan; y++) { for (var x = c0; x < c0 + span; x++) { used[y + ',' + x] = true; } }
+      placed.push({ s: s, row: r0, col: c0, span: span, rspan: rspan });
+    }
+    var rowsN = 1;
+    for (var q = 0; q < placed.length; q++) { rowsN = Math.max(rowsN, placed[q].row + placed[q].rspan); }
+    var cellW = (W - 2 * M - GAPC * (COLS - 1)) / COLS;
+    var MUSIC_H = 150;
+    var rowH = [], fixedSum = 0, flexN = 0, r;
+    for (r = 0; r < rowsN; r++) { rowH.push(0); }
+    for (q = 0; q < placed.length; q++) {
+      if (placed[q].span === 2 && placed[q].rspan === 1) { rowH[placed[q].row] = MUSIC_H; }
+    }
+    for (r = 0; r < rowsN; r++) { if (rowH[r]) { fixedSum += rowH[r]; } else { flexN++; } }
+    var flexH = flexN ? Math.floor((areaH - 4 - M - GAPC * (rowsN - 1) - fixedSum) / flexN) : 0;
+    var rowTop = [];
+    for (r = 0; r < rowsN; r++) {
+      if (!rowH[r]) { rowH[r] = flexH; }
+      rowTop.push(r === 0 ? 4 : rowTop[r - 1] + rowH[r - 1] + GAPC);
+    }
+    for (var k = 0; k < placed.length; k++) {
+      var pl = placed[k];
+      var card = mk('div', 'hcard glass', homeEl);
+      var cw = Math.round(cellW * pl.span + GAPC * (pl.span - 1));
+      card.style.left = Math.round(M + pl.col * (cellW + GAPC)) + 'px';
+      card.style.top = rowTop[pl.row] + 'px';
+      card.style.width = cw + 'px';
+      var ch = rowTop[pl.row + pl.rspan - 1] + rowH[pl.row + pl.rspan - 1] - rowTop[pl.row];
+      card.style.height = ch + 'px';
+      var bodyH = ch - 28 - 44;
+      var head = mk('div', 'hcard-head', card);
+      var app = mk('div', 'hcard-app', head);
+      app.style.background = 'linear-gradient(160deg, ' + pl.s.colors[0] + ', ' + pl.s.colors[1] + ')';
+      maskStyle(mk('span', 'htile-glyph', app), pl.s.icon);
+      mk('div', 'hcard-title', head, pl.s.label);
+      mk('div', 'hcard-more', head, 'Apri ›');
+      bindHomeNav(head, pl.s.key);
+      var body = mk('div', 'hcard-body', card);
+      body.style.height = bodyH + 'px';
+      if (pl.s.key === 'claude') {
+        homeRefs.claude = body; homeRefs.claudeRows = Math.max(1, Math.floor(bodyH / 66));
+        homeRefs.claudeSig = null;
+      } else if (pl.s.key === 'calendar') {
+        homeRefs.cal = body; homeRefs.calRows = Math.max(1, Math.floor(bodyH / 40));
+        bindHomeNav(body, 'calendar');
+      } else if (pl.span === 2) {
+        buildHomeMusic(card, body, bodyH, pl.s.key);
+      } else {
+        buildHomeButtons(body, pl.s.key - 1, cw - 32, bodyH);
+      }
+    }
+    renderHomeClaude();
+    renderHomeCal();
+    renderHomeMusic();
+  }
+
+  function brighten(hex, f) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) { return null; }
+    var n = parseInt(m[1], 16);
+    var c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    var max = Math.max(c[0], c[1], c[2]), min = Math.min(c[0], c[1], c[2]);
+    if (max - min < 24) { return null; } // grigio: chip neutro
+    for (var i = 0; i < 3; i++) { c[i] = Math.min(255, Math.round(c[i] * f)); }
+    return 'rgb(' + c.join(',') + ')';
+  }
+
+  // pulsante: tile vetro scuro, chip icona colorato (come le app CarPlay), etichetta sotto
+  function buildButton(parent, b, w, h, pageIdx, i, small) {
+    var el = mk('div', 'btn', parent);
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    var chip = Math.max(32, Math.min(small ? 44 : 68, Math.round(h * 0.44)));
+    var label = small ? 11 : Math.max(12, Math.min(15, Math.round(h * 0.09)));
+    var hasWidget = b.widget && widgetEls[b.widget];
+    var contentH = chip + 8 + label * 1.3 + (hasWidget ? label + 4 : 0);
+    var inner = mk('div', null, el);
+    inner.style.paddingTop = Math.max(4, Math.round((h - contentH) / 2)) + 'px';
+    var ch = mk('div', 'bchip', inner);
+    ch.style.width = chip + 'px';
+    ch.style.height = chip + 'px';
+    ch.style.borderRadius = Math.round(chip * 0.27) + 'px';
+    var col = brighten(b.color, 1.7);
+    if (col) { ch.style.background = 'linear-gradient(160deg, ' + col + ', ' + b.color + ')'; }
+    if (b.icon && /\.svg$/.test(b.icon)) {
+      var ic = mk('span', 'htile-glyph', ch);
+      maskStyle(ic, b.icon);
+    } else if (b.icon) {
+      var em = mk('span', 'bchip-emoji', ch, b.icon);
+      em.style.fontSize = Math.round(chip * 0.5) + 'px';
+      em.style.lineHeight = chip + 'px';
+    }
+    var lb = mk('span', 'label', inner, b.label || '');
+    lb.style.fontSize = label + 'px';
+    if (hasWidget) {
+      var wline = mk('span', 'widget', inner, widgetText(b.widget));
+      wline.style.fontSize = label + 'px';
+      wline.style.marginTop = '4px';
+      widgetEls[b.widget].push(wline);
+    }
+    bindPress(el, pageIdx, i);
+    return el;
+  }
+
+  function bindHomeNav(el, key) {
+    onTap(el, null, function (fire) {
+      if (fire) { lastManualTabAt = Date.now(); page = key; render(); }
+    });
+  }
+
+  function buildHomeButtons(body, pageIdx, bw, bh) {
+    var buttons = config.pages[pageIdx].buttons || [];
+    var cols = 3, g = 8;
+    var w = Math.floor((bw - g * (cols - 1)) / cols);
+    var h = Math.round(buttons.length > cols * 2 ? (bh - g) / 1.7 : (bh - g) / 2);
+    body.className = 'hcard-body scroller';
+    for (var i = 0; i < buttons.length; i++) {
+      var el = buildButton(body, buttons[i], w, h, pageIdx, i, true);
+      el.style.left = ((i % cols) * (w + g)) + 'px';
+      el.style.top = (Math.floor(i / cols) * (h + g)) + 'px';
+    }
+    var spacer = mk('div', null, body);
+    spacer.style.height = (Math.ceil(buttons.length / cols) * (h + g) - g) + 'px';
+  }
+
+  function buildHomeMusic(card, body, bodyH, key) {
+    homeRefs.musicCard = card;
+    var ph = mk('div', 'hm-art hm-ph', body);
+    ph.style.width = bodyH + 'px';
+    ph.style.height = bodyH + 'px';
+    var phg = mk('span', 'pglyph', ph);
+    phg.style.backgroundColor = 'rgba(255,255,255,0.25)';
+    maskStyle(phg, 'music-notes.svg');
+    var art = mk('img', 'hm-art', body);
+    art.style.width = bodyH + 'px';
+    art.style.height = bodyH + 'px';
+    bindHomeNav(art, key);
+    var info = mk('div', 'hm-info', body);
+    info.style.left = (bodyH + 16) + 'px';
+    info.style.right = '210px';
+    homeRefs.mTitle = mk('div', 'hm-title', info);
+    homeRefs.mArtist = mk('div', 'hm-artist', info);
+    var ctrl = mk('div', 'hm-ctrl', body);
+    ctrl.style.top = Math.round((bodyH - 54) / 2) + 'px';
+    var cmds = [['prev', 'skip-back.svg'], ['playpause', 'play-pause.svg'], ['next', 'skip-forward.svg']];
+    for (var i = 0; i < cmds.length; i++) {
+      var btn = mk('div', 'wctrlbtn hm-btn', ctrl);
+      maskStyle(mk('span', 'wctrlicon', btn), cmds[i][1]);
+      bindMusicBtn(btn, cmds[i][0]);
+    }
+    homeRefs.mArt = art;
+    if (lastArtSrc) { loadArt(art, lastArtSrc); }
+  }
+
+  function renderHomeMusic() {
+    if (!homeRefs.mTitle) { return; }
+    var d = lastNowPlayingData;
+    var on = !!(d && d.playing);
+    homeRefs.mTitle.textContent = on ? (d.title || '(senza titolo)') : 'Nessuna riproduzione';
+    homeRefs.mArtist.textContent = on ? (d.artist || '') : 'Avvia Musica o Spotify sul Mac';
+    if (!on) { homeRefs.mArt.style.opacity = '0'; }
+    homeRefs.musicCard.style.background = on && lastTintBg ? lastTintBg : '';
+  }
+
+  function homeRow(parent, dot, main, side) {
+    var r = mk('div', 'hrow', parent);
+    if (dot) { mk('span', 'hdot', r).style.backgroundColor = dot; }
+    mk('span', 'hrow-main', r, main);
+    if (side) { mk('span', 'hrow-side', r, side); }
+  }
+
+  function renderHomeClaude() {
+    var body = homeRefs.claude;
+    if (!body) { return; }
+    var ss = lastClaudeSessions || [];
+    // ricostruisco solo se cambia qualcosa di visibile: niente righe ricreate sotto il dito ogni 2s
+    var sig = claudeLoaded + '|';
+    for (var k = 0; k < ss.length; k++) { sig += ss[k].id + ss[k].state + ss[k].project + ss[k].branch + ss[k].title + ';'; }
+    if (sig === homeRefs.claudeSig) { return; }
+    homeRefs.claudeSig = sig;
+    body.innerHTML = '';
+    if (!ss.length) { mk('div', 'hempty', body, claudeLoaded ? 'Nessuna sessione attiva' : 'Carico…'); return; }
+    var max = homeRefs.claudeRows;
+    var show = ss.length > max ? max - 1 : ss.length;
+    for (var i = 0; i < show; i++) {
+      var x = ss[i];
+      var row = mk('div', 'hsess', body);
+      var top = mk('div', 'hsess-top', row);
+      mk('span', 'hdot', top).style.backgroundColor = STATE_DOT[x.state] || '#8E8E93';
+      mk('span', 'hrow-main', top, x.project || '?');
+      var st = mk('span', 'hrow-side', top, STATE_LABEL[x.state] || x.state);
+      st.style.color = STATE_DOT[x.state] || '';
+      mk('div', 'hsess-sub', row, x.title || x.branch || '');
+      bindHomeSession(row, x.id);
+    }
+    if (ss.length > show) {
+      var more = mk('div', 'hsess', body);
+      mk('div', 'hsess-sub', more, '+' + (ss.length - show) + ' altre sessioni');
+      bindHomeNav(more, 'claude');
+    }
+  }
+
+  function bindHomeSession(el, id) {
+    onTap(el, function () { el.className = 'hsess down'; }, function (fire) {
+      el.className = 'hsess';
+      if (fire) { focusClaudeSession(id, el); }
+    });
+  }
+
+  function renderHomeCal() {
+    var body = homeRefs.cal;
+    if (!body) { return; }
+    body.innerHTML = '';
+    if (lastCalAuthorized === false) { mk('div', 'hempty', body, 'Permesso Calendari mancante'); return; }
+    var now = Date.now(), evs = [];
+    for (var i = 0; i < lastCalEvents.length; i++) {
+      var e = lastCalEvents[i];
+      if (e.allDay || new Date(e.end || e.start).getTime() >= now) { evs.push(e); }
+    }
+    if (!evs.length) { mk('div', 'hempty', body, 'Nessun altro evento oggi'); return; }
+    for (var j = 0; j < evs.length && j < homeRefs.calRows; j++) {
+      homeRow(body, '#FF453A', evs[j].title || '(senza titolo)', formatEventTime(evs[j]));
+    }
+  }
+
+  function renderPlayer(W, areaH) {
+    var pad = 48;
+    var artSize = Math.max(160, Math.min(areaH - 40, Math.round(W * 0.38)));
+    var top = calHeight + Math.max(16, Math.round((areaH - artSize) / 2));
+    var artEls = [pArtPhEl, pArtEl];
+    for (var a = 0; a < artEls.length; a++) {
+      artEls[a].style.left = pad + 'px';
+      artEls[a].style.top = top + 'px';
+      artEls[a].style.width = artSize + 'px';
+      artEls[a].style.height = artSize + 'px';
+    }
+    var infoLeft = pad + artSize + pad;
+    pInfoEl.style.left = infoLeft + 'px';
+    pInfoEl.style.right = pad + 'px';
+    pInfoEl.style.top = top + 'px';
+    pInfoEl.style.height = artSize + 'px';
+    if (pExtraEl.parentNode !== pInfoEl) { pInfoEl.appendChild(pExtraEl); }
+
+    var big = 88, small = 70, gap = 28, x = 0;
+    var ctrls = [[pPrevEl, small], [pPlayEl, big], [pNextEl, small]];
+    for (var k = 0; k < ctrls.length; k++) {
+      var ce = ctrls[k][0], size = ctrls[k][1];
+      ce.style.left = x + 'px';
+      ce.style.top = Math.round((big - size) / 2) + 'px';
+      ce.style.width = size + 'px';
+      ce.style.height = size + 'px';
+      x += size + gap;
+    }
+
+    pExtraEl.innerHTML = '';
+    var pageIdx = page - 1;
+    var all = (config.pages[pageIdx] && config.pages[pageIdx].buttons) || [];
+    var TRANSPORT = { 'skip-back.svg': 1, 'play-pause.svg': 1, 'skip-forward.svg': 1 };
+    var buttons = [], idxs = [];
+    for (var bi = 0; bi < all.length; bi++) {
+      if (all[bi] && !TRANSPORT[all[bi].icon]) { buttons.push(all[bi]); idxs.push(bi); }
+    }
+    // extra (volume ecc.): stessi cerchi dei tasti prec/succ, riga centrata sotto il trasporto
+    var circ = 64, eg = 28, n = Math.min(buttons.length, 4);
+    pExtraEl.style.display = n ? 'block' : 'none';
+    pExtraEl.style.width = (n * circ + (n - 1) * eg) + 'px';
+    for (var i = 0; i < n; i++) {
+      var b = buttons[i];
+      var el = mk('div', 'btn', pExtraEl);
+      el.style.left = (i * (circ + eg)) + 'px';
+      el.style.width = circ + 'px';
+      el.style.height = circ + 'px';
+      if (b.icon && /\.svg$/.test(b.icon)) { maskStyle(mk('span', 'pglyph', el), b.icon); }
+      bindPress(el, pageIdx, idxs[i]);
+    }
+  }
+
+  function onTap(el, start, end) {
+    var touched = false;
+    var moved = false;
+    var sx = 0, sy = 0;
+    el.addEventListener('touchstart', function (e) {
+      touched = true; moved = false;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      if (start) { start(); }
+    }, false);
+    el.addEventListener('touchmove', function (e) {
+      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (dx * dx + dy * dy > 400) { moved = true; if (end) { end(false); } }
+    }, false);
+    el.addEventListener('touchend', function (e) {
+      e.preventDefault();
+      if (!moved && end) { end(true); }
+    }, false);
+    el.addEventListener('touchcancel', function () { if (end) { end(false); } }, false);
+    el.addEventListener('mousedown', function () { if (!touched && start) { start(); } }, false);
+    el.addEventListener('mouseup', function () { if (!touched && end) { end(true); } }, false);
+  }
+
+  function bindPress(el, p, i) {
+    onTap(el,
+      function () { el.className = 'btn down'; },
+      function (fire) {
+        el.className = 'btn';
+        if (fire) { press(el, p, i); }
+      });
+  }
+
+  function bindTab(el, key) {
+    onTap(el, null, function (fire) {
+      if (fire && key !== page) { lastManualTabAt = Date.now(); page = key; render(); }
+    });
+  }
+
+  function bindClaudeTap(el) {
+    onTap(el,
+      function () { el.className += ' down'; },
+      function (fire) {
+        el.className = el.className.replace(/ ?down/, '');
+        if (fire) { focusClaudeSession(el._id, el); }
+      });
+  }
+
+  function flash(el, cls) {
+    el.className = 'btn ' + cls;
+    setTimeout(function () {
+      if (el.className === 'btn ' + cls) { el.className = 'btn'; }
+    }, 600);
+  }
+
+  function press(el, p, i) {
+    request('POST', '/api/press', { page: p, button: i }, function (status, data) {
+      if (status === 200 && data && data.ok) {
+        flash(el, 'ok');
+        if (data.message) { toast(data.message); }
+      } else {
+        flash(el, 'err');
+        if (status === 0) { toast('Mac non raggiungibile'); }
+        else { toast((data && (data.error || data.message)) || ('Errore ' + status)); }
+      }
+    });
+  }
+
+  function focusClaudeSession(id, el) {
+    request('POST', '/api/claude/focus', { id: id }, function (status, data) {
+      if (status === 200 && data && data.ok) { return; }
+      toast((data && data.error) || (status === 0 ? 'Mac non raggiungibile' : 'Errore ' + status));
+    });
+  }
+
+  // --------------------------------------------------------------- calendario
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function formatEventTime(evt) {
+    if (evt.allDay) { return 'Tutto il giorno'; }
+    var d = new Date(evt.start);
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function renderCalBar(data) {
+    if (!data || data.enabled === false) {
+      return;
+    }
+    if (data.authorized === false) {
+      calSegEl.style.color = '#9a9aa0';
+      calSegEl.textContent = 'Calendario: permesso non ancora concesso';
+      lastCalEvents = [];
+      lastCalAuthorized = false;
+      renderHomeCal();
+      return;
+    }
+    calSegEl.style.color = '#cfd0d4';
+    lastCalEvents = data.today || [];
+    lastCalAuthorized = true;
+    renderHomeCal();
+    if (data.next) {
+      var nd = new Date(data.next.start), td = new Date();
+      var dayTxt = '';
+      if (nd.toDateString() !== td.toDateString()) {
+        td.setDate(td.getDate() + 1);
+        dayTxt = nd.toDateString() === td.toDateString() ? 'Domani ' :
+          ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][nd.getDay()] + ' ' + nd.getDate() + ' ';
+      }
+      calSegEl.textContent = dayTxt + formatEventTime(data.next) + ' · ' + (data.next.title || '(senza titolo)');
+    } else {
+      calSegEl.textContent = 'Nessun evento imminente';
+    }
+  }
+
+  // ---- anteprima eventi: scheda (agenda del giorno, foglio "Oggi") e dettaglio
+
+  function evColor(e) { return e.color || calColor(e.calendar); }
+
+  function hexA(hex, a) {
+    var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+    if (!m) { return 'rgba(255,255,255,' + a + ')'; }
+    return 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + a + ')';
+  }
+
+  function hm(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+
+  function formatEventRange(e) {
+    if (e.allDay) { return 'Tutto il giorno'; }
+    var s = new Date(e.start), en = new Date(e.end);
+    if (dateKeyOf(s) !== dateKeyOf(en)) {
+      return s.getDate() + ' ' + MONTH_SHORT[s.getMonth()] + ' ' + hm(s) + ' – ' +
+        en.getDate() + ' ' + MONTH_SHORT[en.getMonth()] + ' ' + hm(en);
+    }
+    return hm(s) + ' – ' + hm(en);
+  }
+
+  function formatDayLong(d) {
+    return WEEKDAY_LONG[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' ' + MONTH_NAMES[d.getMonth()].toLowerCase() + ' ' + d.getFullYear();
+  }
+
+  // note degli inviti (Meet/Teams): via link tra <>, righe di trattini e \r
+  function cleanNotes(s) {
+    return (s || '').replace(/\r/g, '').replace(/<[a-z]+:[^>]*>/gi, '').replace(/_{4,}/g, '')
+      .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, '');
+  }
+
+  function cleanLoc(s) { return (s || '').replace(/\s*\n+\s*/g, ', ').replace(/^\s+|\s+$/g, ''); }
+
+  function buildEventCard(parent, e) {
+    var c = evColor(e);
+    var card = mk('div', 'calev', parent);
+    mk('div', 'calev-bar', card).style.background = c;
+    mk('div', 'calev-time', card, formatEventRange(e)).style.color = c;
+    mk('div', 'calev-title', card, e.title || '(senza titolo)');
+    var meta = mk('div', 'calev-meta', card);
+    mk('span', 'calev-dot', meta).style.background = c;
+    meta.appendChild(document.createTextNode(e.calendar || 'Calendario'));
+    var loc = cleanLoc(e.location);
+    if (loc) { mk('div', 'calev-meta', card, loc); }
+    var notes = cleanNotes(e.notes);
+    if (notes) { mk('div', 'calev-notes', card, notes); }
+    onTap(card, function () { card.className = 'calev down'; }, function (fire) {
+      card.className = 'calev';
+      if (fire) { openEventDetail(e); }
+    });
+    return card;
+  }
+
+  function closeCalOverlay() {
+    calScrimEl.style.display = 'none';
+    calOverlayEl.style.display = 'none';
+  }
+  onTap(calScrimEl, null, function (fire) { if (fire) { closeCalOverlay(); } });
+
+  // apre il foglio e ne ritorna il corpo (scorrevole, alto quanto resta dello schermo)
+  function openSheet(kicker, title, sub, color) {
+    calOverlayEl.innerHTML = '';
+    calScrimEl.style.display = 'block';
+    calOverlayEl.style.display = 'block';
+    var close = mk('div', null, calOverlayEl, '✕');
+    close.id = 'calClose';
+    onTap(close, null, function (fire) { if (fire) { closeCalOverlay(); } });
+    var head = mk('div', 'calov-head', calOverlayEl);
+    if (color) {
+      var chip = mk('div', 'calov-chip', head);
+      chip.style.background = 'linear-gradient(160deg, ' + color + ', ' + hexA(color, 0.6) + ')';
+      maskStyle(mk('span', null, chip), 'calendar-blank.svg');
+    }
+    mk('div', 'calov-kicker', head, kicker);
+    mk('div', 'calov-title', head, title);
+    if (sub) { mk('div', 'calov-sub', head, sub); }
+    var body = mk('div', 'calov-body scroller', calOverlayEl);
+    body.style.maxHeight = Math.max(120, window.innerHeight - 78 - 24 - head.offsetHeight) + 'px';
+    return body;
+  }
+
+  function sheetRow(body, label, text, cls) {
+    var row = mk('div', 'calov-row', body);
+    mk('div', 'calov-label', row, label);
+    return mk('div', 'calov-val' + (cls ? ' ' + cls : ''), row, text);
+  }
+
+  function openEventDetail(e) {
+    var c = evColor(e);
+    var body = openSheet(formatDayLong(new Date(e.start)), e.title || '(senza titolo)', formatEventRange(e), c);
+    var cal = sheetRow(body, 'Calendario', '');
+    mk('span', 'calev-dot', cal).style.background = c;
+    cal.appendChild(document.createTextNode(e.calendar || 'Calendario'));
+    var loc = cleanLoc(e.location);
+    if (loc) { sheetRow(body, 'Luogo', loc); }
+    var notes = cleanNotes(e.notes);
+    if (notes) { sheetRow(body, 'Note', notes, 'calov-notes'); }
+  }
+
+  function toggleCalOverlay() {
+    if (calOverlayEl.style.display === 'block') { closeCalOverlay(); return; }
+    var n = lastCalEvents.length;
+    var body = openSheet('Oggi', formatDayLong(new Date()), n ? (n + (n === 1 ? ' evento' : ' eventi')) : 'Nessun evento', null);
+    for (var i = 0; i < n; i++) { buildEventCard(body, lastCalEvents[i]); }
+  }
+
+  // --------------------------------------------------- tab Calendario: griglia mese
+
+  function dateKeyOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+
+  function renderClockWidget() {
+    var d = new Date();
+    var hhmm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    if (clockSegEl) { clockSegEl.textContent = hhmm; }
+  }
+
+  function calColor(name) {
+    var h = 0;
+    name = name || '';
+    for (var i = 0; i < name.length; i++) { h = (h * 31 + name.charCodeAt(i)) & 0xffffffff; }
+    if (h < 0) { h = -h; }
+    return CAL_PALETTE[h % CAL_PALETTE.length];
+  }
+
+  function pushDay(byDay, key, evt) {
+    var arr = byDay[key] || (byDay[key] = []);
+    // stessa festivita' da due calendari (Google + iCloud): una volta sola
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].title === evt.title && arr[i].start === evt.start) { return; }
+    }
+    arr.push(evt);
+  }
+
+  function addEventToDayMap(byDay, evt) {
+    var s = new Date(evt.start);
+    var e = new Date(evt.end);
+    var sKey = dateKeyOf(s);
+    var eKey = dateKeyOf(e);
+    if (sKey === eKey) { pushDay(byDay, sKey, evt); return; }
+    // evento multi-giorno: segna ogni giorno nel mezzo, limite di sicurezza 60 giorni
+    var cur = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+    var guard = 0;
+    while (guard < 60) {
+      var curKey = dateKeyOf(cur);
+      // un evento che finisce a mezzanotte non occupa il giorno dopo
+      if (curKey === eKey && curKey !== sKey && e.getHours() === 0 && e.getMinutes() === 0) { break; }
+      pushDay(byDay, curKey, evt);
+      if (curKey === eKey) { break; }
+      cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
+      guard++;
+    }
+  }
+
+  function selectCalDay(key) {
+    if (calSelKey && calCellEls[calSelKey]) { calCellEls[calSelKey].className = calCellEls[calSelKey].baseCls; }
+    calSelKey = key;
+    if (calCellEls[key]) { calCellEls[key].className = calCellEls[key].baseCls + ' calcell-sel'; }
+    renderCalDay();
+  }
+
+  function bindCalCellTap(cell, d, inMonth) {
+    var key = dateKeyOf(d);
+    onTap(cell, function () { cell.className += ' down'; }, function (fire) {
+      cell.className = cell.baseCls + (key === calSelKey ? ' calcell-sel' : '');
+      if (!fire) { return; }
+      if (inMonth) { selectCalDay(key); return; }
+      // giorno del mese accanto: ci si sposta e lo si seleziona
+      calViewYear = d.getFullYear(); calViewMonth = d.getMonth() + 1; calSelKey = key;
+      renderCalGrid();
+    });
+  }
+
+  function bindCalBtn(el, cls, fn) {
+    onTap(el, function () { el.className = cls + ' down'; }, function (fire) {
+      el.className = cls;
+      if (fire) { fn(); }
+    });
+  }
+
+  function renderCalDay() {
+    if (!calDayEl) { return; }
+    calDayEl.innerHTML = '';
+    var p = calSelKey.split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    var evs = calByDay[calSelKey] || [];
+    var head = mk('div', 'calday-head', calDayEl);
+    mk('div', 'calday-wd', head, dateKeyOf(calToday) === calSelKey ? 'Oggi · ' + WEEKDAY_LONG[(d.getDay() + 6) % 7] : WEEKDAY_LONG[(d.getDay() + 6) % 7]);
+    mk('div', 'calday-date', head, d.getDate() + ' ' + MONTH_NAMES[d.getMonth()].toLowerCase());
+    mk('div', 'calday-count', head, evs.length ? (evs.length + (evs.length === 1 ? ' evento' : ' eventi')) : '');
+    var list = mk('div', 'calday-list scroller', calDayEl);
+    if (calLastData && calLastData.enabled !== false && calLastData.authorized === false) {
+      mk('div', 'calempty', list, 'Permesso Calendari mancante');
+      return;
+    }
+    if (!evs.length) {
+      var em = mk('div', 'calempty', list);
+      var ic = mk('span', 'calempty-icon', em);
+      var g = mk('span', 'htile-glyph', ic);
+      g.style.backgroundColor = 'rgba(255,255,255,0.35)';
+      maskStyle(g, 'calendar-blank.svg');
+      em.appendChild(document.createTextNode('Nessun evento'));
+      return;
+    }
+    for (var i = 0; i < evs.length; i++) { buildEventCard(list, evs[i]); }
+  }
+
+  function calMonthDelta(delta) {
+    calViewMonth += delta;
+    if (calViewMonth < 1) { calViewMonth = 12; calViewYear -= 1; }
+    if (calViewMonth > 12) { calViewMonth = 1; calViewYear += 1; }
+    renderCalGrid();
+  }
+
+  function placeAbs(el, x, y, w, h) {
+    el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
+    if (w !== null) { el.style.width = Math.round(w) + 'px'; }
+    if (h !== null) { el.style.height = Math.round(h) + 'px'; }
+  }
+
+  function drawCalGrid(data) {
+    calLastData = data;
+    calgridEl.innerHTML = '';
+    calCellEls = {};
+    var W = window.innerWidth;
+    var H = window.innerHeight - calHeight - TAB_HEIGHT;
+    var PAD = 16, GAPC = 6, HEAD_H = 56, WD_H = 26;
+    var panelW = Math.round(Math.max(300, W * 0.34));
+    var gridW = W - PAD * 3 - panelW;
+    var cellW = (gridW - GAPC * 6) / 7;
+
+    var first = new Date(calViewYear, calViewMonth - 1, 1);
+    var startOffset = (first.getDay() + 6) % 7;
+    var gridStart = new Date(calViewYear, calViewMonth - 1, 1 - startOffset);
+    var daysInMonth = new Date(calViewYear, calViewMonth, 0).getDate();
+    var rows = Math.ceil((startOffset + daysInMonth) / 7);
+    var gridTop = HEAD_H + WD_H;
+    var cellH = (H - gridTop - 10 - GAPC * (rows - 1)) / rows;
+    // eventi visibili per cella: il resto diventa "+N"
+    var maxPills = Math.max(0, Math.floor((cellH - 6 - 30) / 19));
+
+    // intestazione: mese + anno, poi ‹ Oggi ›
+    var head = mk('div', 'calhead', calgridEl);
+    placeAbs(head, PAD, 0, gridW, HEAD_H);
+    var mt = mk('div', 'calhead-month', head, MONTH_NAMES[calViewMonth - 1]);
+    mk('span', null, mt, String(calViewYear));
+    var next = mk('div', 'calnav calnav-next', head);
+    mk('span', 'calnav-chev', next);
+    placeAbs(next, gridW - 44, 6, null, null);
+    bindCalBtn(next, 'calnav calnav-next', function () { calMonthDelta(1); });
+    var today = mk('div', 'calpill', head, 'Oggi');
+    placeAbs(today, gridW - 44 - 10 - 84, 6, 84, null);
+    today.style.padding = '0'; today.style.textAlign = 'center';
+    bindCalBtn(today, 'calpill', function () {
+      calToday = new Date();
+      calViewYear = calToday.getFullYear(); calViewMonth = calToday.getMonth() + 1;
+      calSelKey = dateKeyOf(calToday);
+      renderCalGrid();
+    });
+    var prev = mk('div', 'calnav', head);
+    mk('span', 'calnav-chev', prev);
+    placeAbs(prev, gridW - 44 - 10 - 84 - 10 - 44, 6, null, null);
+    bindCalBtn(prev, 'calnav', function () { calMonthDelta(-1); });
+
+    for (var wi = 0; wi < 7; wi++) {
+      var wd = mk('div', 'calwd' + (wi >= 5 ? ' calwd-we' : ''), calgridEl, WEEKDAY_SHORT[wi]);
+      placeAbs(wd, PAD + wi * (cellW + GAPC), HEAD_H, cellW, WD_H);
+    }
+
+    var events = (data && data.events) || [];
+    calByDay = {};
+    for (var ei = 0; ei < events.length; ei++) { addEventToDayMap(calByDay, events[ei]); }
+
+    // selezione: resta se e' nel mese, altrimenti oggi (se nel mese) o il primo
+    var todayKey = dateKeyOf(calToday);
+    var monthPrefix = calViewYear + '-' + pad2(calViewMonth) + '-';
+    if (!calSelKey || calSelKey.indexOf(monthPrefix) !== 0) {
+      calSelKey = todayKey.indexOf(monthPrefix) === 0 ? todayKey : monthPrefix + '01';
+    }
+
+    for (var cellIdx = 0; cellIdx < rows * 7; cellIdx++) {
+      var d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + cellIdx);
+      var col = cellIdx % 7, row = Math.floor(cellIdx / 7);
+      var key = dateKeyOf(d);
+      var inMonth = (d.getMonth() === calViewMonth - 1);
+      var cell = mk('div', null, calgridEl);
+      cell.baseCls = 'calcell' + (inMonth ? '' : ' calcell-out') + (col >= 5 ? ' calcell-we' : '') +
+        (key === todayKey ? ' calcell-today' : '');
+      cell.className = cell.baseCls + (inMonth && key === calSelKey ? ' calcell-sel' : '');
+      placeAbs(cell, PAD + col * (cellW + GAPC), gridTop + row * (cellH + GAPC), cellW, cellH);
+      mk('div', 'calcell-num', cell, String(d.getDate()));
+
+      var evs = inMonth ? (calByDay[key] || []) : [];
+      var shown = evs.length > maxPills ? Math.max(0, maxPills - 1) : evs.length;
+      for (var pi = 0; pi < shown; pi++) {
+        var c = evColor(evs[pi]);
+        var pill = mk('div', 'calpill-ev', cell, evs[pi].title || '(senza titolo)');
+        pill.style.background = hexA(c, evs[pi].allDay ? 0.34 : 0.18);
+        mk('i', null, pill).style.background = c;
+      }
+      if (evs.length > shown) { mk('div', 'calmore', cell, (shown ? '+' : '') + (evs.length - shown) + (shown ? ' altri' : (evs.length - shown === 1 ? ' evento' : ' eventi'))); }
+
+      if (inMonth) { calCellEls[key] = cell; }
+      bindCalCellTap(cell, d, inMonth);
+    }
+
+    calDayEl = mk('div', 'calday', calgridEl);
+    placeAbs(calDayEl, PAD * 2 + gridW, 6, panelW, H - 6 - 10);
+    renderCalDay();
+
+    if (calOpenEvIdx >= 0) {
+      var sel = calByDay[calSelKey] || [];
+      if (sel[calOpenEvIdx]) { openEventDetail(sel[calOpenEvIdx]); }
+      calOpenEvIdx = -1;
+    }
+  }
+
+  function loadCalMonth(y, m, cb) {
+    var key = y + '-' + m;
+    // ponytail: cache 5 minuti per mese, poi si rilegge (eventi nuovi/spostati)
+    var hit = calMonthCache[key];
+    if (hit && Date.now() - hit.at < 300000) { cb(hit.data); return; }
+    request('GET', '/api/calendar/month?year=' + y + '&month=' + m, null, function (status, data) {
+      if (status === 200 && data) {
+        if (data.enabled !== false && data.authorized !== false) { calMonthCache[key] = { data: data, at: Date.now() }; }
+        cb(data);
+      } else {
+        cb({ enabled: true, authorized: false });
+      }
+    });
+  }
+
+  function renderCalGrid() {
+    if (!calOn()) { return; }
+    calToday = new Date();
+    loadCalMonth(calViewYear, calViewMonth, drawCalGrid);
+  }
+
+  function loadCalendar() {
+    if (!token) { return; }
+    if (config && !calOn()) { return; }
+    request('GET', '/api/calendar', null, function (status, data) {
+      if (status === 200 && data) { renderCalBar(data); }
+    });
+  }
+
+  onTap(calSegEl, null, function (fire) { if (fire && calOn()) { toggleCalOverlay(); } });
+
+  // --------------------------------------------------- barra di stato: riproduzione/Mac
+
+  function renderNowPlaying(data) {
+    lastNowPlayingData = data;
+    refreshWidgetTexts('nowplaying');
+    if (!data || !data.playing) {
+      npSegEl.style.display = 'none';
+      pTitleEl.textContent = 'Nessuna riproduzione';
+      pArtistEl.textContent = 'Avvia Musica o Spotify sul Mac';
+      pSourceEl.textContent = '';
+      setMusicTint(null);
+      lastArtKey = null;
+      lastArtSrc = null;
+      renderHomeMusic();
+      return;
+    }
+    npSegEl.style.display = 'block';
+    npSegEl.textContent = (data.title || '') + ' — ' + (data.artist || '');
+    pTitleEl.textContent = data.title || '(senza titolo)';
+    pArtistEl.textContent = data.artist || '';
+    pSourceEl.textContent = (data.source || '') + (data.paused ? ' · In pausa' : '');
+    var artKey = (data.artist || '') + '|' + (data.title || '');
+    if (artKey !== lastArtKey) {
+      lastArtKey = artKey;
+      var src = '/api/nowplaying/art?t=' + encodeURIComponent(token) + '&k=' + encodeURIComponent(artKey);
+      lastArtSrc = src;
+      loadArt(pArtEl, src);
+      if (homeRefs.mArt) { loadArt(homeRefs.mArt, src); }
+    }
+    renderHomeMusic();
+  }
+
+  function loadArt(img, src) {
+    if (!img) { return; }
+    img.onerror = function () { img.style.opacity = '0'; setMusicTint(null); };
+    img.onload = function () { img.style.opacity = '1'; applyArtColor(img); };
+    img.src = src;
+  }
+
+  function setMusicTint(rgb) {
+    if (!rgb) {
+      pArtEl.style.opacity = '0';
+      if (homeRefs.mArt) { homeRefs.mArt.style.opacity = '0'; }
+      lastTintBg = '';
+      if (homeRefs.musicCard) { homeRefs.musicCard.style.background = ''; }
+      playerEl.style.background = '';
+      return;
+    }
+    var dr = Math.round(rgb[0] * 0.55), dg = Math.round(rgb[1] * 0.55), db = Math.round(rgb[2] * 0.55);
+    var c1 = 'rgb(' + dr + ',' + dg + ',' + db + ')';
+    var c2 = 'rgb(' + Math.round(dr * 0.4) + ',' + Math.round(dg * 0.4) + ',' + Math.round(db * 0.4) + ')';
+    lastTintBg = 'linear-gradient(150deg, ' + c1 + ', ' + c2 + ')';
+    if (homeRefs.musicCard) { homeRefs.musicCard.style.background = lastTintBg; }
+    playerEl.style.background = 'linear-gradient(160deg, ' + c1 + ' 0%, ' + c2 + ' 100%)';
+  }
+
+  function applyArtColor(img) {
+    if (!artColorCtx) { return; }
+    try {
+      artColorCtx.drawImage(img, 0, 0, 8, 8);
+      var px = artColorCtx.getImageData(0, 0, 8, 8).data;
+      var r = 0, g = 0, b = 0, n = 0;
+      for (var i = 0; i < px.length; i += 4) {
+        r += px[i]; g += px[i + 1]; b += px[i + 2]; n++;
+      }
+      setMusicTint([Math.round(r / n), Math.round(g / n), Math.round(b / n)]);
+    } catch (e) {}
+  }
+
+  function musicControl(cmd) {
+    request('POST', '/api/nowplaying/control', { cmd: cmd }, function (status, data) {
+      if (!(status === 200 && data && data.ok)) {
+        toast((data && (data.message || data.error)) || (status === 0 ? 'Mac non raggiungibile' : 'Errore ' + status));
+      }
+      setTimeout(loadNowPlaying, 400);
+    });
+  }
+
+  function bindMusicBtn(el, cmd) {
+    if (!el) { return; }
+    var base = el.className;
+    onTap(el, function () { el.className = base + ' down'; }, function (fire) {
+      el.className = base;
+      if (fire) { musicControl(cmd); }
+    });
+  }
+  bindMusicBtn(pPrevEl, 'prev');
+  bindMusicBtn(pPlayEl, 'playpause');
+  bindMusicBtn(pNextEl, 'next');
+
+  function loadNowPlaying() {
+    if (!token) { return; }
+    request('GET', '/api/nowplaying', null, function (status, data) {
+      if (status === 200 && data) { renderNowPlaying(data); }
+      else { npSegEl.style.display = 'none'; }
+    });
+  }
+
+  function renderMacStatus(data) {
+    lastMacStatusData = data;
+    refreshWidgetTexts('macstatus');
+    statSegEl.innerHTML = '';
+    if (!data) { return; }
+    function item(icon, text, cls) {
+      var it = mk('span', 'sitem' + (cls ? ' ' + cls : ''), statSegEl, text);
+      maskStyle(mk('span', 'sicon', it), icon);
+    }
+    if (data.wifi) { item('wifi-high.svg', data.wifi); }
+    if (data.free_gb !== null && data.free_gb !== undefined) { item('hard-drives.svg', data.free_gb + ' GB'); }
+    if (data.battery_percent !== null && data.battery_percent !== undefined) {
+      item(data.charging ? 'battery-charging.svg' : 'battery-high.svg', data.battery_percent + '%', data.charging ? 'charging' : '');
+    }
+  }
+
+  function loadMacStatus() {
+    if (!token) { return; }
+    request('GET', '/api/macstatus', null, function (status, data) {
+      if (status === 200 && data) { renderMacStatus(data); }
+    });
+  }
+
+  // --------------------------------------------------- pagine contestuali
+
+  function pageIndexByName(name) {
+    if (!config) { return -1; }
+    for (var i = 0; i < config.pages.length; i++) {
+      if (config.pages[i].name === name) { return i; }
+    }
+    return -1;
+  }
+
+  function parseHHMM(s) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(s || '');
+    if (!m) { return null; }
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  }
+
+  function scheduledPageName() {
+    if (!config || !config.contextual_schedule || !config.contextual_schedule.length) { return null; }
+    var now = new Date();
+    var mins = now.getHours() * 60 + now.getMinutes();
+    for (var i = 0; i < config.contextual_schedule.length; i++) {
+      var s = config.contextual_schedule[i];
+      var a = parseHHMM(s.start), b = parseHHMM(s.end);
+      if (a === null || b === null) { continue; }
+      if (a <= b) {
+        if (mins >= a && mins < b) { return s.page; }
+      } else if (mins >= a || mins < b) {
+        return s.page;
+      }
+    }
+    return null;
+  }
+
+  function applyContextualTarget(name) {
+    if (!name) { return; }
+    var idx = pageIndexByName(name);
+    if (idx === -1) { return; }
+    var targetPage = idx + 1;
+    if (targetPage !== page) { page = targetPage; render(); }
+  }
+
+  function loadFrontmost() {
+    if (!token || !config || !contextualOn()) { return; }
+    if (Date.now() - lastManualTabAt < MANUAL_TAB_COOLDOWN_MS) { return; }
+    request('GET', '/api/frontmost', null, function (status, data) {
+      var targetName = null;
+      if (status === 200 && data && data.app && config.contextual_pages) {
+        targetName = config.contextual_pages[data.app] || null;
+      }
+      if (!targetName) { targetName = scheduledPageName(); }
+      applyContextualTarget(targetName);
+    });
+  }
+
+  // --------------------------------------------------- tab Claude: sessioni
+
+  var lastClaudeSessions = [];
+  var claudeLoaded = false;
+  var claudeSpacer = null;
+
+  function renderClaudeBoxes(sessions) {
+    sessions = sessions || [];
+    claudeEmptyEl.style.display = sessions.length ? 'none' : 'block';
+    if (!sessions.length) { claudeEmptyEl.textContent = claudeLoaded ? 'Nessuna sessione di Claude Code attiva' : 'Carico sessioni…'; }
+
+    var W = window.innerWidth;
+    var H = window.innerHeight - calHeight;
+    var tabH = TAB_HEIGHT;
+    // 3 colonne, card ad altezza fissa (2 righe visibili), il resto scorre
+    var cols = 3;
+    var rows = Math.max(1, Math.ceil(sessions.length / cols));
+    var cellW = (W - GAP * (cols + 1)) / cols;
+    var cellH = Math.round(Math.max(180, (H - tabH - GAP * 3) / 2));
+    if (!claudeSpacer) { claudeSpacer = mk('div', null, claudeEl); }
+    claudeSpacer.style.height = (GAP + rows * (cellH + GAP)) + 'px';
+
+    var seen = {};
+    for (var i = 0; i < sessions.length; i++) {
+      var s = sessions[i];
+      seen[s.id] = true;
+      var box = claudeBoxes[s.id];
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'csess';
+        box._id = s.id;
+
+        var head = document.createElement('div');
+        head.className = 'csess-head';
+        var badge = document.createElement('div');
+        badge.className = 'csess-badge';
+        badge.appendChild(document.createElement('span')).className = 'csess-badge-dot';
+        badge.appendChild(document.createElement('span')).className = 'csess-badge-icon';
+        head.appendChild(badge);
+        box._stateLabel = head.appendChild(document.createElement('div'));
+        box._stateLabel.className = 'csess-statelabel';
+        box._time = head.appendChild(document.createElement('div'));
+        box._time.className = 'csess-time';
+        box.appendChild(head);
+
+        box._proj = box.appendChild(document.createElement('div'));
+        box._proj.className = 'csess-proj';
+
+        var branchRow = document.createElement('div');
+        branchRow.className = 'csess-branch';
+        branchRow.appendChild(document.createElement('span')).className = 'csess-branch-icon';
+        box._branchText = branchRow.appendChild(document.createElement('span'));
+        box.appendChild(branchRow);
+
+        box._title = box.appendChild(document.createElement('div'));
+        box._title.className = 'csess-title';
+
+        bindClaudeTap(box);
+        claudeEl.appendChild(box);
+        claudeBoxes[s.id] = box;
+      }
+      var c = i % cols;
+      var r = Math.floor(i / cols);
+      box.style.left = Math.round(GAP + c * (cellW + GAP)) + 'px';
+      box.style.top = Math.round(GAP + r * (cellH + GAP)) + 'px';
+      box.style.width = Math.round(cellW) + 'px';
+      box.style.height = Math.round(cellH) + 'px';
+      var baseClass = 'csess state-' + (s.state || 'new');
+      if (box.className.indexOf('down') === -1) { box.className = baseClass; }
+      else { box._pendingClass = baseClass; }
+      box._stateLabel.textContent = STATE_LABEL[s.state] || s.state;
+      box._time.textContent = formatAge(s.age);
+      box._proj.textContent = s.project || '?';
+      box._branchText.textContent = s.branch || '';
+      box._title.textContent = s.title || '';
+    }
+    for (var id in claudeBoxes) {
+      if (!seen[id]) {
+        claudeEl.removeChild(claudeBoxes[id]);
+        delete claudeBoxes[id];
+      }
+    }
+
+    var waiting = 0;
+    for (var j = 0; j < sessions.length; j++) {
+      if (sessions[j].state === 'waiting') { waiting++; }
+    }
+    var badgeEl = document.getElementById('claudeBadge');
+    if (badgeEl) {
+      if (waiting > 0) { badgeEl.textContent = waiting; badgeEl.style.display = 'inline-block'; }
+      else { badgeEl.style.display = 'none'; }
+    }
+  }
+
+  function loadClaude() {
+    if (!token) { return; }
+    if (config && !claudeOn()) { return; }
+    request('GET', '/api/claude', null, function (status, data) {
+      if (status === 200 && data && data.sessions) {
+        claudeLoaded = true;
+        lastClaudeSessions = data.sessions;
+        renderClaudeBoxes(lastClaudeSessions);
+        renderHomeClaude();
+      }
+    });
+  }
+
+  function hideSafariBar() { window.scrollTo(0, 1); }
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (resizeTimer) { clearTimeout(resizeTimer); }
+    resizeTimer = setTimeout(render, 150);
+  }, false);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(render, 300);
+    setTimeout(hideSafariBar, 300);
+    setTimeout(hideSafariBar, 600);
+  }, false);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { loadConfig(); loadClaude(); loadCalendar(); loadNowPlaying(); loadMacStatus(); }
+  }, false);
+  function scrollerOf(n) {
+    while (n && n !== document.body) {
+      if (n.className && /(^| )scroller( |$)/.test(n.className)) { return n; }
+      n = n.parentNode;
+    }
+    return null;
+  }
+  // niente scroll/rimbalzo della pagina, tranne dentro le aree .scroller
+  document.addEventListener('touchmove', function (e) {
+    var sc = scrollerOf(e.target);
+    if (!sc || sc.scrollHeight <= sc.clientHeight) { e.preventDefault(); }
+  }, false);
+  // ponytail: trucco iOS 9: mai a 0 o in fondo esatto, altrimenti il gesto fa rimbalzare la pagina intera
+  document.addEventListener('touchstart', function (e) {
+    var sc = scrollerOf(e.target);
+    if (!sc) { return; }
+    if (sc.scrollTop <= 0) { sc.scrollTop = 1; }
+    else if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight) { sc.scrollTop = sc.scrollHeight - sc.clientHeight - 1; }
+  }, false);
+
+  loadConfig();
+  loadClaude();
+  loadCalendar();
+  loadNowPlaying();
+  loadMacStatus();
+  setInterval(loadConfig, REFRESH_MS);
+  setInterval(loadClaude, CLAUDE_REFRESH_MS);
+  setInterval(loadCalendar, CAL_REFRESH_MS);
+  setInterval(loadNowPlaying, NP_REFRESH_MS);
+  setInterval(loadMacStatus, STAT_REFRESH_MS);
+  setInterval(loadFrontmost, FRONTMOST_REFRESH_MS);
+  setInterval(function () { refreshWidgetTexts('clock'); renderClockWidget(); }, CLOCK_WIDGET_MS);
+  renderClockWidget();
+
+  if (DEBUG_MODE && fpsCounterEl) {
+    fpsCounterEl.style.display = 'block';
+    var fpsFrames = 0;
+    var fpsLastTick = Date.now();
+    var fpsLoop = function () {
+      fpsFrames++;
+      var now = Date.now();
+      if (now - fpsLastTick >= 1000) {
+        fpsCounterEl.textContent = fpsFrames + ' fps';
+        fpsFrames = 0;
+        fpsLastTick = now;
+      }
+      requestAnimationFrame(fpsLoop);
+    };
+    requestAnimationFrame(fpsLoop);
+  }
+
+  setTimeout(hideSafariBar, 0);
+  setTimeout(hideSafariBar, 300);
+  window.addEventListener('load', function () { setTimeout(hideSafariBar, 0); }, false);
+})();
+</script>
+</body>
+</html>

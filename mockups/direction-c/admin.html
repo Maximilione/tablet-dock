@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>iPad Deck — Admin (Dense Dashboard mockup)</title>
+<style>
+  :root{
+    --blue:#0A84FF;
+    --orange:#FF9F0A;
+    --green:#30D158;
+    --red:#FF453A;
+    --violet:#BF5AF2;
+    --teal:#64D2FF;
+    --gray:#8E8E93;
+  }
+  html,body{
+    width:1440px;height:900px;margin:0;padding:0;overflow:hidden;
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color:#fff;
+    background:
+      radial-gradient(1200px 800px at 10% -10%, #15181f 0%, transparent 60%),
+      radial-gradient(1000px 700px at 110% 20%, #10131a 0%, transparent 55%),
+      linear-gradient(160deg, #050608 0%, #08090d 45%, #030304 100%);
+  }
+  *{box-sizing:border-box;}
+
+  .glass{
+    background:linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03));
+    backdrop-filter:blur(26px) saturate(180%);
+    -webkit-backdrop-filter:blur(26px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255,255,255,0.30),
+      0 14px 34px rgba(0,0,0,0.5);
+    border-radius:26px;
+  }
+
+  .app{
+    width:1440px;height:900px;
+    display:flex;gap:16px;
+    padding:18px;
+  }
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    width:232px;flex:0 0 auto;
+    padding:18px 12px;
+    display:flex;flex-direction:column;gap:4px;
+  }
+  .sidebar .brand{
+    font-size:14px;font-weight:700;letter-spacing:0.2px;
+    padding:6px 12px 16px;opacity:0.9;
+  }
+  .sidebar .brand span{opacity:0.5;font-weight:500;}
+  .navitem{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;border-radius:14px;
+    font-size:13px;font-weight:600;opacity:0.68;
+    cursor:default;
+  }
+  .navitem svg{width:16px;height:16px;flex:0 0 auto;}
+  .navitem.active{
+    opacity:1;background:rgba(10,132,255,0.20);
+    box-shadow:inset 0 1px 0 0 rgba(255,255,255,0.18);
+    color:#bfdcff;
+  }
+  .navitem .car{margin-left:auto;width:11px;height:11px;opacity:0.5;}
+  .sidebar .divider{height:1px;background:rgba(255,255,255,0.08);margin:10px 8px;}
+  .sidebar .foot{margin-top:auto;padding:10px 12px;font-size:12px;opacity:0.4;}
+
+  /* ---------- center preview ---------- */
+  .center{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    min-width:0;
+  }
+  .center .heading{font-size:13px;font-weight:650;opacity:0.6;letter-spacing:0.3px;}
+
+  .tablet-frame{
+    width:860px;height:660px;
+    background:linear-gradient(170deg,#1b1d22,#0d0e11);
+    border-radius:38px;
+    padding:26px;
+    box-shadow:0 30px 60px rgba(0,0,0,0.6), inset 0 1px 0 0 rgba(255,255,255,0.06);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .screen{
+    width:812px;height:609px;
+    border-radius:16px;overflow:hidden;position:relative;
+    background:linear-gradient(160deg, #050608 0%, #08090d 45%, #030304 100%);
+  }
+
+  /* ---- scaled-down replica of deck.html, same visual language ---- */
+  .mini-stage{
+    width:1024px;height:768px;
+    transform:scale(0.793);
+    transform-origin:top left;
+    padding:18px 22px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .mini-statusbar{
+    height:34px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;border-radius:999px;
+  }
+  .mini-statusbar .time{font-size:14px;font-weight:600;}
+  .mini-statusbar .right{display:flex;align-items:center;gap:14px;opacity:0.85;}
+  .mini-statusbar svg{width:15px;height:15px;}
+  .mini-widgets{flex:0 0 auto;height:124px;display:flex;gap:12px;}
+  .mini-widget{flex:1;padding:14px 16px;border-radius:22px;display:flex;flex-direction:column;justify-content:space-between;}
+  .mini-widget .icon-badge{width:28px;height:28px;border-radius:10px;display:flex;align-items:center;justify-content:center;}
+  .mini-widget .icon-badge svg{width:15px;height:15px;}
+  .mini-widget .head{display:flex;align-items:center;gap:8px;}
+  .mini-widget .label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.6px;opacity:0.55;font-weight:600;}
+  .mw-clock .icon-badge{background:rgba(191,90,242,0.22);color:var(--violet);}
+  .mw-event .icon-badge{background:rgba(255,159,10,0.20);color:var(--orange);}
+  .mw-music .icon-badge{background:rgba(100,210,255,0.20);color:var(--teal);}
+  .mini-widget .big{font-size:34px;font-weight:650;line-height:1;}
+  .mini-widget .sub{font-size:12px;opacity:0.65;margin-top:3px;}
+  .mini-widget .title{font-size:16px;font-weight:600;margin-top:2px;}
+
+  .mini-sessions{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;}
+  .mini-sessions-head{display:flex;align-items:center;padding:0 4px;}
+  .mini-sessions-head .title{font-size:13px;font-weight:650;opacity:0.85;}
+  .mini-sessions-head .count{font-size:11px;font-weight:700;background:rgba(10,132,255,0.25);color:#8fc4ff;border-radius:999px;padding:2px 9px;margin-left:8px;}
+  .mini-tiles{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;min-height:0;}
+  .mini-tile{border-radius:20px;padding:11px 13px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;}
+  .mini-tile .row1{display:flex;align-items:center;justify-content:space-between;}
+  .mini-tile .state{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;text-transform:uppercase;opacity:0.9;}
+  .mini-tile .dot{width:7px;height:7px;border-radius:50%;}
+  .mini-tile .time{font-size:10px;opacity:0.55;}
+  .mini-tile .proj{font-size:13.5px;font-weight:650;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mini-tile .branch{display:flex;align-items:center;gap:5px;font-size:10.5px;opacity:0.55;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mini-tile .branch svg{width:11px;height:11px;}
+  .mt-blue{background:linear-gradient(180deg, rgba(10,132,255,0.20), rgba(10,132,255,0.06));}
+  .mt-blue .dot{background:var(--blue);} .mt-blue .state{color:#8fc4ff;}
+  .mt-orange{background:linear-gradient(180deg, rgba(255,159,10,0.20), rgba(255,159,10,0.06));}
+  .mt-orange .dot{background:var(--orange);} .mt-orange .state{color:#ffc988;}
+  .mt-green{background:linear-gradient(180deg, rgba(48,209,88,0.20), rgba(48,209,88,0.06));}
+  .mt-green .dot{background:var(--green);} .mt-green .state{color:#8fe8a8;}
+  .mt-gray{background:linear-gradient(180deg, rgba(142,142,147,0.16), rgba(142,142,147,0.05));}
+  .mt-gray .dot{background:var(--gray);} .mt-gray .state{color:#c3c3c7;}
+  .mt-red{background:linear-gradient(180deg, rgba(255,69,58,0.20), rgba(255,69,58,0.06));}
+  .mt-red .dot{background:var(--red);} .mt-red .state{color:#ffa39d;}
+
+  .mini-tabbar{flex:0 0 auto;align-self:center;display:flex;gap:4px;padding:6px;border-radius:999px;}
+  .mini-tab{padding:9px 18px;border-radius:999px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,0.92);display:flex;align-items:center;gap:7px;}
+  .mini-tab.active{background:rgba(255,255,255,0.12);box-shadow:inset 0 1px 0 0 rgba(255,255,255,0.25);}
+  .mini-tab .badge{background:#063A80;color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:1px 6px;}
+
+  /* ---------- inspector ---------- */
+  .inspector{
+    width:300px;flex:0 0 auto;
+    padding:18px;
+    display:flex;flex-direction:column;gap:18px;
+    overflow:hidden;
+  }
+  .inspector h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;opacity:0.55;margin:0 0 10px;}
+  .insp-section{padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.08);}
+  .insp-section:last-child{border-bottom:none;}
+
+  .segmented{
+    display:flex;background:rgba(255,255,255,0.06);border-radius:999px;padding:3px;
+  }
+  .segmented .seg{flex:1;text-align:center;padding:7px 0;border-radius:999px;font-size:11.5px;font-weight:600;opacity:0.6;}
+  .segmented .seg.active{opacity:1;background:rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 0 rgba(255,255,255,0.22);}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:9px 2px;font-size:12.5px;}
+  .toggle-row .lbl{opacity:0.85;}
+  .toggle{
+    width:38px;height:22px;border-radius:999px;background:rgba(255,255,255,0.14);
+    position:relative;flex:0 0 auto;
+  }
+  .toggle.on{background:var(--blue);}
+  .toggle .knob{
+    position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 4px rgba(0,0,0,0.35);
+  }
+  .toggle.on .knob{left:18px;}
+
+  .slider-row{padding:9px 2px 2px;}
+  .slider-row .lbl{font-size:12.5px;opacity:0.85;margin-bottom:10px;display:flex;justify-content:space-between;}
+  .slider-row .lbl .val{opacity:0.5;font-variant-numeric:tabular-nums;}
+  .fake-slider{height:4px;border-radius:999px;background:rgba(255,255,255,0.14);position:relative;}
+  .fake-slider .fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--blue);}
+  .fake-slider .knob{
+    position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;
+    transform:translate(-50%,-50%);box-shadow:0 2px 5px rgba(0,0,0,0.4);
+  }
+
+  .swatches{display:flex;gap:10px;padding:4px 2px 0;}
+  .swatch{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 1px 0 0 rgba(255,255,255,0.3);}
+  .swatch.sel{box-shadow:0 0 0 2px #050608, 0 0 0 4px rgba(255,255,255,0.8);}
+
+  .accordion-row{display:flex;align-items:center;justify-content:space-between;padding:10px 2px;font-size:12.5px;opacity:0.85;}
+  .accordion-row svg{width:12px;height:12px;opacity:0.5;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- sidebar -->
+  <div class="sidebar glass">
+    <div class="brand">iPad Deck <span>· Admin</span></div>
+
+    <div class="navitem active">
+      <svg viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"/></svg>
+      Pagine
+      <svg class="car" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg>
+    </div>
+    <div class="navitem">
+      <svg viewBox="0 0 256 256" fill="currentColor"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg>
+      Claude
+    </div>
+    <div class="navitem">
+      <svg viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg>
+      Calendario
+    </div>
+    <div class="navitem">
+      <svg viewBox="0 0 256 256" fill="currentColor"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/></svg>
+      Notifiche
+    </div>
+    <div class="navitem">
+      <svg viewBox="0 0 256 256" fill="currentColor"><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"/></svg>
+      Aspetto
+    </div>
+    <div class="navitem">
+      <svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></svg>
+      Impostazioni
+    </div>
+
+    <div class="foot">iPad Deck v0.1 · Direction C</div>
+  </div>
+
+  <!-- center preview -->
+  <div class="center">
+    <div class="heading">Anteprima iPad mini · orizzontale · 1024×768</div>
+    <div class="tablet-frame">
+      <div class="screen">
+        <div class="mini-stage">
+
+          <div class="mini-statusbar glass">
+            <div class="time">14:32</div>
+            <div class="right">
+              <svg viewBox="0 0 256 256" fill="currentColor"><path d="M140,204a12,12,0,1,1-12-12A12,12,0,0,1,140,204ZM237.08,87A172,172,0,0,0,18.92,87,8,8,0,0,0,29.08,99.37a156,156,0,0,1,197.84,0A8,8,0,0,0,237.08,87ZM205,122.77a124,124,0,0,0-153.94,0A8,8,0,0,0,61,135.31a108,108,0,0,1,134.06,0,8,8,0,0,0,11.24-1.3A8,8,0,0,0,205,122.77Zm-32.26,35.76a76.05,76.05,0,0,0-89.42,0,8,8,0,0,0,9.42,12.94,60,60,0,0,1,70.58,0,8,8,0,1,0,9.42-12.94Z"/></svg>
+              <svg viewBox="0 0 256 256" fill="currentColor"><path d="M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM184,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"/></svg>
+            </div>
+          </div>
+
+          <div class="mini-widgets">
+            <div class="mini-widget glass mw-clock">
+              <div class="head"><div class="icon-badge"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></svg></div><div class="label">Orologio</div></div>
+              <div><div class="big">14:32</div><div class="sub">Venerdì 4 Dicembre</div></div>
+            </div>
+            <div class="mini-widget glass mw-event">
+              <div class="head"><div class="icon-badge"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></div><div class="label">Prossimo evento</div></div>
+              <div><div class="title">Standup team</div><div class="sub">15:00 · Sala A</div></div>
+            </div>
+            <div class="mini-widget glass mw-music">
+              <div class="head"><div class="icon-badge"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"/></svg></div><div class="label">Ora in riproduzione</div></div>
+              <div><div class="title">Notturno in Mi bemolle</div><div class="sub">Chopin · Pianoteca</div></div>
+            </div>
+          </div>
+
+          <div class="mini-sessions">
+            <div class="mini-sessions-head"><span class="title">Sessioni Claude</span><span class="count">5 attive</span></div>
+            <div class="mini-tiles">
+              <div class="mini-tile glass mt-blue">
+                <div class="row1"><div class="state"><span class="dot"></span>Lavoro</div><div class="time">12:04</div></div>
+                <div><div class="proj">webapp-radio</div><div class="branch"><svg fill="currentColor" viewBox="0 0 256 256"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg>main</div></div>
+              </div>
+              <div class="mini-tile glass mt-orange">
+                <div class="row1"><div class="state">In attesa</div><div class="time">3m</div></div>
+                <div><div class="proj">ios-deck-build</div><div class="branch"><svg fill="currentColor" viewBox="0 0 256 256"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg>feature/widgets</div></div>
+              </div>
+              <div class="mini-tile glass mt-green">
+                <div class="row1"><div class="state">Finita</div><div class="time">00:42</div></div>
+                <div><div class="proj">infra-scripts</div><div class="branch"><svg fill="currentColor" viewBox="0 0 256 256"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg>main</div></div>
+              </div>
+              <div class="mini-tile glass mt-gray">
+                <div class="row1"><div class="state"><span class="dot"></span>Interrotta</div><div class="time">—</div></div>
+                <div><div class="proj">notes-sync</div><div class="branch"><svg fill="currentColor" viewBox="0 0 256 256"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg>dev</div></div>
+              </div>
+              <div class="mini-tile glass mt-red">
+                <div class="row1"><div class="state">Errore</div><div class="time">0:08</div></div>
+                <div><div class="proj">api-gateway</div><div class="branch"><svg fill="currentColor" viewBox="0 0 256 256"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg>hotfix/auth</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-tabbar glass">
+            <div class="mini-tab active">Dashboard<span class="badge">5</span></div>
+            <div class="mini-tab">Calendario</div>
+            <div class="mini-tab">Lavoro</div>
+            <div class="mini-tab">Musica</div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- inspector -->
+  <div class="inspector glass">
+    <div class="insp-section">
+      <h3>Tema</h3>
+      <div class="segmented">
+        <div class="seg">Chiaro</div>
+        <div class="seg active">Scuro</div>
+        <div class="seg">Auto</div>
+      </div>
+    </div>
+
+    <div class="insp-section">
+      <h3>Superfici</h3>
+      <div class="toggle-row"><span class="lbl">Vetro intenso</span><div class="toggle on"><div class="knob"></div></div></div>
+      <div class="toggle-row"><span class="lbl">Badge numerici</span><div class="toggle on"><div class="knob"></div></div></div>
+      <div class="toggle-row"><span class="lbl">Animazioni ridotte</span><div class="toggle"><div class="knob"></div></div></div>
+      <div class="slider-row">
+        <div class="lbl"><span>Intensità sfocatura</span><span class="val">70%</span></div>
+        <div class="fake-slider"><div class="fill" style="width:70%"></div><div class="knob" style="left:70%"></div></div>
+      </div>
+    </div>
+
+    <div class="insp-section">
+      <h3>Colore accento</h3>
+      <div class="swatches">
+        <div class="swatch sel" style="background:var(--blue)"></div>
+        <div class="swatch" style="background:var(--violet)"></div>
+        <div class="swatch" style="background:var(--teal)"></div>
+        <div class="swatch" style="background:var(--orange)"></div>
+        <div class="swatch" style="background:var(--green)"></div>
+      </div>
+    </div>
+
+    <div class="insp-section">
+      <h3>Densità layout</h3>
+      <div class="segmented">
+        <div class="seg">Confort.</div>
+        <div class="seg active">Densa</div>
+      </div>
+      <div class="accordion-row">
+        <span>Griglia tile sessioni</span>
+        <svg viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>iPad Deck — Gestione</title>
+<style>
+  :root {
+    --accent: #0A84FF;
+    --done: #30D158;
+    --err: #FF453A;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background:
+      radial-gradient(900px 600px at 15% -10%, #15181f 0%, transparent 60%),
+      radial-gradient(760px 520px at 108% 12%, #10131a 0%, transparent 55%),
+      linear-gradient(160deg, #050608 0%, #0a0c12 45%, #030304 100%);
+    color: #f2f2f2;
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  .glass {
+    background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.025));
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+    backdrop-filter: blur(26px) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 26px rgba(0,0,0,0.45);
+    border-radius: 20px;
+  }
+
+  .app { display: flex; min-height: 100vh; }
+
+  /* ---------------------------------------------------------- sidebar */
+  .sidebar {
+    flex: 0 0 240px; margin: 20px 0 20px 20px; padding: 22px 16px;
+    border-radius: 24px; align-self: flex-start; position: sticky; top: 20px;
+  }
+  .brand { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: #fff; }
+  .brandsub { display: block; font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.5); margin-top: 2px; }
+  .navlist { margin-top: 22px; display: flex; flex-direction: column; gap: 2px; }
+  .navitem {
+    display: block; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+    color: rgba(255,255,255,0.72); text-decoration: none; transition: background 0.15s, color 0.15s;
+  }
+  .navitem:hover { background: rgba(255,255,255,0.06); color: #fff; }
+
+  /* ---------------------------------------------------------- main */
+  .main { flex: 1 1 auto; padding: 20px 28px 110px; max-width: 920px; }
+  .panel { margin-bottom: 36px; scroll-margin-top: 20px; }
+  .panelTitle { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: rgba(255,255,255,0.5); margin: 0 0 12px; }
+  .card { padding: 24px; margin-bottom: 16px; }
+  .card.wide { max-width: none; }
+
+  #qr { background: #fff; color: #0b0b0c; border-radius: 14px; padding: 16px; display: inline-block; line-height: 1.4; }
+  .url { margin-top: 14px; font-size: 13px; word-break: break-all; color: rgba(255,255,255,0.55); }
+  .btn2 {
+    padding: 10px 18px; border: none; border-radius: 999px;
+    background: rgba(255,255,255,0.1); color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+    transition: transform 0.08s, background 0.15s;
+  }
+  .btn2:hover:not(:disabled) { background: rgba(255,255,255,0.16); }
+  .btn2:active:not(:disabled) { transform: scale(0.96); }
+  .btn2.small { padding: 7px 12px; font-size: 12px; }
+  .btn2.done { background: var(--done); color: #06240f; }
+  .btn2.err { background: var(--err); }
+  .btn2.danger { background: rgba(255,69,58,0.18); color: #ff8a80; }
+  .btn2:disabled { opacity: 0.5; cursor: default; }
+  .copybtn { margin-top: 14px; }
+  .note { margin-top: 20px; color: rgba(255,255,255,0.45); font-size: 12.5px; line-height: 1.5; }
+
+  .pagehead { display: flex; align-items: center; gap: 6px; margin: 22px 0 10px; }
+  .pagehead:first-child { margin-top: 0; }
+  .pagehead select { max-width: 140px; }
+  .pagehead .pflag { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: rgba(255,255,255,0.7); white-space: nowrap; cursor: pointer; }
+  .pagehead input[type=text] {
+    flex: 1; background: transparent; border: none; color: rgba(255,255,255,0.78); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em; font-size: 12.5px; padding: 4px 6px;
+  }
+  .pagehead input[type=text]:focus { background: rgba(255,255,255,0.06); border-radius: 8px; outline: 2px solid var(--accent); outline-offset: 1px; }
+  .prow { background: rgba(255,255,255,0.045); border-radius: 14px; padding: 10px 12px; margin-bottom: 6px; }
+  .rowtop { display: flex; align-items: center; gap: 8px; }
+  .prow .pico { font-size: 18px; width: 22px; height: 22px; text-align: center; flex: none; color: #fff; }
+  .iconpick { display: flex; align-items: center; gap: 10px; }
+  .iconpick select { flex: 1; }
+  .iconpreview { width: 22px; height: 22px; flex: none; color: #fff; }
+  .prow .plabel { flex: 1; background: transparent; border: none; color: #fff; font-size: 13.5px; padding: 4px; min-width: 0; }
+  .prow .plabel:focus { background: rgba(255,255,255,0.06); border-radius: 8px; outline: 2px solid var(--accent); outline-offset: 1px; }
+  .prow .pempty { flex: 1; font-size: 13px; color: rgba(255,255,255,0.4); font-style: italic; }
+  .mv, .smallbtn {
+    border: none; background: rgba(255,255,255,0.08); color: #fff; width: 28px; height: 28px;
+    border-radius: 999px; font-size: 13px; cursor: pointer; line-height: 1; flex: none;
+    transition: transform 0.08s, background 0.15s;
+  }
+  .mv:hover:not(:disabled), .smallbtn:hover:not(:disabled) { background: rgba(255,255,255,0.14); }
+  .mv:active:not(:disabled), .smallbtn:active:not(:disabled) { transform: scale(0.92); }
+  .smallbtn.wide { width: auto; padding: 0 12px; font-size: 12px; border-radius: 999px; }
+  .mv.danger { background: rgba(255,69,58,0.16); color: #ff8a80; }
+  .mv:disabled, .smallbtn:disabled { opacity: 0.3; cursor: default; }
+  .editpanel { margin: 8px 0 2px; padding: 14px; background: rgba(0,0,0,0.22); border-radius: 16px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,0.45); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field { flex: 1; }
+  input[type=text], input[type=number], input[type=url], input[type=time], textarea, select {
+    width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);
+    color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 13.5px; font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea { min-height: 64px; resize: vertical; font-family: ui-monospace, Menlo, monospace; }
+  input[type=color] { width: 44px; height: 32px; padding: 0; border: none; border-radius: 8px; background: none; cursor: pointer; }
+  .modgroup label {
+    display: inline-flex; align-items: center; gap: 5px; margin: 0 14px 4px 0;
+    font-size: 12.5px; color: rgba(255,255,255,0.65); font-weight: normal;
+  }
+  .editactions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .editmsg { font-size: 12px; color: rgba(255,255,255,0.45); }
+
+  .switchrow { display: flex; align-items: center; justify-content: space-between; padding: 12px 2px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .switchrow:last-child { border-bottom: none; }
+  .switchname { display: block; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .switchnote { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+  /* toggle a capsula in stile iOS, sostituisce la checkbox grezza */
+  .switchrow input[type=checkbox] {
+    appearance: none; -webkit-appearance: none; width: 46px; height: 28px; flex: none;
+    background: rgba(255,255,255,0.14); border-radius: 999px; position: relative; cursor: pointer;
+    transition: background 0.2s; box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);
+  }
+  .switchrow input[type=checkbox]::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.4); transition: transform 0.2s;
+  }
+  .switchrow input[type=checkbox]:checked { background: var(--accent); }
+  .switchrow input[type=checkbox]:checked::after { transform: translateX(18px); }
+
+  .gridfields { display: flex; gap: 16px; margin-bottom: 20px; }
+  .gridfields .field { width: 110px; }
+
+  #saveBar {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px;
+    padding: 10px 14px; border-radius: 999px; display: flex; align-items: center; gap: 14px; z-index: 10;
+  }
+  #saveBtn { border-radius: 999px; padding: 10px 24px; background: #0060c9; box-shadow: 0 0 0 1px rgba(10,132,255,0.5), 0 6px 20px rgba(10,132,255,0.35); }
+  #saveBtn:hover:not(:disabled) { background: #0070e8; }
+  #saveMsg { font-size: 12.5px; color: rgba(255,255,255,0.55); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar glass">
+    <div class="brand">iPad Deck<span class="brandsub">Gestione</span></div>
+    <nav class="navlist">
+      <a class="navitem" href="#sec-link">Collegamento</a>
+      <a class="navitem" href="#sec-buttons">Pulsanti e pagine</a>
+      <a class="navitem" href="#sec-settings">Griglia e sezioni</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <section id="sec-link" class="panel">
+      <h2 class="panelTitle">Collegamento iPad</h2>
+      <div class="card glass">
+        <div id="qr">Carico…</div>
+        <div class="url" id="url"></div>
+        <button class="btn2 copybtn" id="copyBtn" type="button">Copia link</button>
+        <div class="note">
+          Inquadra il codice con un altro telefono, poi AirDrop sull'iPad. Oppure copia il link
+          e incollalo in una Nota/Messaggio. (La fotocamera di iOS 9 non legge i QR da sola.)
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-buttons" class="panel">
+      <h2 class="panelTitle">Pulsanti e pagine</h2>
+      <div class="card wide glass">
+        <div id="pagesEditor">Carico…</div>
+        <button class="btn2" id="addPageBtn" type="button">+ Nuova pagina</button>
+      </div>
+    </section>
+
+    <section id="sec-settings" class="panel">
+      <h2 class="panelTitle">Griglia e sezioni</h2>
+      <div class="card glass">
+        <div class="gridfields">
+          <div class="field">
+            <label>Colonne</label>
+            <input type="number" id="gridCols" min="1" max="8">
+          </div>
+          <div class="field">
+            <label>Righe</label>
+            <input type="number" id="gridRows" min="1" max="8">
+          </div>
+        </div>
+        <div id="switches"></div>
+        <div id="calAuthBox" style="margin-top:14px;"></div>
+        <div id="ctxMap" style="margin-top:16px;"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="saveBar" class="glass">
+  <button class="btn2" id="saveBtn" type="button">Salva tutto</button>
+  <span id="saveMsg"></span>
+</div>
+
+<script src="qrcode.min.js"></script>
+<script>
+// ----------------------------------------------------------- QR + copia link
+(function () {
+  const xhr = new XMLHttpRequest();
+  xhr.open('GET', '/api/admin/info', true);
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) { return; }
+    let data = null;
+    try { data = JSON.parse(xhr.responseText); } catch (e) {}
+    if (xhr.status !== 200 || !data || !data.token) {
+      document.getElementById('qr').textContent = 'Errore: apri questa pagina dal Mac (localhost:8765/admin).';
+      return;
+    }
+    const url = 'http://' + data.host + ':' + data.port + '/?t=' + encodeURIComponent(data.token);
+    document.getElementById('url').textContent = url;
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    document.getElementById('qr').innerHTML = qr.createSvgTag(6, 0);
+
+    const btn = document.getElementById('copyBtn');
+    btn.addEventListener('click', function () {
+      const tmp = document.createElement('textarea');
+      tmp.value = url;
+      tmp.style.position = 'fixed';
+      tmp.style.opacity = '0';
+      document.body.appendChild(tmp);
+      tmp.focus();
+      tmp.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(tmp);
+      btn.textContent = copied ? 'Copiato ✓' : 'Non riuscito, seleziona a mano';
+      btn.className = 'btn2 copybtn' + (copied ? ' done' : '');
+      setTimeout(function () { btn.textContent = 'Copia link'; btn.className = 'btn2 copybtn'; }, 2000);
+    });
+  };
+  xhr.send();
+})();
+
+// ----------------------------------------------------------- editor config
+(function () {
+  const SPECIAL_KEYS = {
+    Space: 49, Enter: 36, NumpadEnter: 36, Escape: 53,
+    ArrowLeft: 123, ArrowRight: 124, ArrowDown: 125, ArrowUp: 126,
+    F1: 122, F2: 120, F3: 99, F4: 118
+  };
+  const KEYCODE_NAMES = { 49: 'spazio', 36: 'invio', 53: 'esc', 123: '←', 124: '→', 125: '↓', 126: '↑', 122: 'F1', 120: 'F2', 99: 'F3', 118: 'F4' };
+  const MODIFIER_KEYS = ['Shift', 'Control', 'Meta', 'Alt', 'OS', 'AltGraph'];
+  const ICON_LIST = [
+    { file: 'speaker-low.svg', label: 'Volume -' },
+    { file: 'speaker-high.svg', label: 'Volume +' },
+    { file: 'speaker-x.svg', label: 'Audio muto' },
+    { file: 'microphone.svg', label: 'Microfono' },
+    { file: 'skip-back.svg', label: 'Brano precedente' },
+    { file: 'play-pause.svg', label: 'Play / Pausa' },
+    { file: 'skip-forward.svg', label: 'Brano successivo' },
+    { file: 'camera.svg', label: 'Screenshot / fotocamera' },
+    { file: 'lock-simple.svg', label: 'Blocca' },
+    { file: 'moon.svg', label: 'Focus / non disturbare' },
+    { file: 'calendar-blank.svg', label: 'Calendario' },
+    { file: 'copy.svg', label: 'Copia' },
+    { file: 'clipboard-text.svg', label: 'Incolla' },
+    { file: 'microsoftteams.svg', label: 'Teams' },
+    { file: 'figma.svg', label: 'Figma' },
+    { file: 'instagram.svg', label: 'Instagram' },
+    { file: 'tiktok.svg', label: 'TikTok' },
+    { file: 'meta.svg', label: 'Meta' },
+    { file: 'linkedin.svg', label: 'LinkedIn' },
+    { file: 'canva.svg', label: 'Canva' },
+    { file: 'briefcase.svg', label: 'Lavoro' },
+    { file: 'chat-circle.svg', label: 'Chat / social' },
+    { file: 'music-notes.svg', label: 'Musica' },
+    { file: 'squares-four.svg', label: 'Griglia' },
+    { file: 'sparkle.svg', label: 'Stella' },
+    { file: 'house.svg', label: 'Casa' }
+  ];
+  function iconMaskStyle(file) {
+    return 'background-color:currentColor;-webkit-mask-image:url(/icons/' + file + ');mask-image:url(/icons/' + file + ');' +
+      '-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;' +
+      '-webkit-mask-size:contain;mask-size:contain;display:inline-block;';
+  }
+
+  let cfg = null;
+  const editor = document.getElementById('pagesEditor');
+  const switchesEl = document.getElementById('switches');
+  const gridCols = document.getElementById('gridCols');
+  const gridRows = document.getElementById('gridRows');
+  const saveBtn = document.getElementById('saveBtn');
+  const saveMsg = document.getElementById('saveMsg');
+  const addPageBtn = document.getElementById('addPageBtn');
+
+  // expanded.has("p:i") => pannello di modifica aperto per quel pulsante
+  const expanded = new Set();
+  let recordingKey = null; // "p:i" in ascolto di una pressione tasto
+
+  function applyDefaults(c) {
+    c.grid = c.grid || {};
+    c.grid.columns = c.grid.columns || 4;
+    c.grid.rows = c.grid.rows || 3;
+    c.claude_enabled = c.claude_enabled !== false;
+    c.calendar_enabled = c.calendar_enabled === true;
+    c.notifications_enabled = c.notifications_enabled === true;
+    c.contextual_pages_enabled = c.contextual_pages_enabled === true;
+    c.contextual_pages = c.contextual_pages || {};
+    c.contextual_schedule = c.contextual_schedule || [];
+    c.pages = c.pages || [];
+    c.pages.forEach(function (p) { p.buttons = p.buttons || []; });
+    return c;
+  }
+
+  function el(tag, props, children) {
+    const e = document.createElement(tag);
+    if (props) { Object.keys(props).forEach(function (k) { e[k] = props[k]; }); }
+    (children || []).forEach(function (c) { e.appendChild(c); });
+    return e;
+  }
+
+  let _fieldIdSeq = 0;
+  function nextFieldId() { return 'f' + (++_fieldIdSeq); }
+
+  // --------------------------------------------------------- griglia e sezioni
+
+  function renderSwitches() {
+    switchesEl.innerHTML = '';
+    const rows = [
+      { key: 'claude_enabled', name: 'Tab Claude', note: 'Stato sessioni Claude Code sull\'iPad.' },
+      { key: 'calendar_enabled', name: 'Calendario', note: 'Mostra la tab Calendario sull\'iPad (vista mensile ed eventi).' },
+      { key: 'notifications_enabled', name: 'Notifiche', note: 'Sezione non ancora disponibile: il toggle non ha effetto.' },
+      { key: 'contextual_pages_enabled', name: 'Pagine contestuali', note: 'Cambia pagina da solo in base all\'app in primo piano sul Mac (serve il permesso Automazione per "System Events").' }
+    ];
+    rows.forEach(function (r) {
+      const cbId = nextFieldId();
+      const cb = el('input', { type: 'checkbox', id: cbId, checked: !!cfg[r.key] });
+      cb.addEventListener('change', function () {
+        cfg[r.key] = cb.checked;
+        if (r.key === 'calendar_enabled') { renderCalendarAuth(); }
+      });
+      const row = el('div', { className: 'switchrow' }, [
+        el('div', {}, [
+          el('label', { className: 'switchname', htmlFor: cbId, textContent: r.name }),
+          el('div', { className: 'switchnote', textContent: r.note })
+        ]),
+        cb
+      ]);
+      switchesEl.appendChild(row);
+    });
+  }
+
+  // ------------------------------------------------------ accesso Calendario
+
+  function renderCalendarAuth() {
+    const box = document.getElementById('calAuthBox');
+    box.innerHTML = '';
+    if (!cfg.calendar_enabled) { return; }
+
+    const statusLabel = el('span', { className: 'editmsg', textContent: 'Controllo…' });
+    const authBtn = el('button', { type: 'button', className: 'btn2 small', textContent: 'Autorizza Calendario' });
+
+    function describe(status) {
+      if (status === 'fullAccess') {
+        statusLabel.textContent = 'Permesso concesso.';
+        authBtn.style.display = 'none';
+      } else {
+        statusLabel.textContent = 'Permesso Calendari mancante (stato: ' + (status || '?') + ').';
+        authBtn.style.display = '';
+      }
+    }
+
+    function checkStatus() {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', '/api/admin/calendar_status', true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) { return; }
+        let data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        if (data && !data.ok && data.error) { statusLabel.textContent = 'Errore: ' + data.error; authBtn.style.display = ''; return; }
+        describe(data && data.ok ? data.status : null);
+      };
+      xhr.send();
+    }
+
+    authBtn.addEventListener('click', function () {
+      authBtn.disabled = true;
+      statusLabel.textContent = 'Guarda sullo schermo del Mac: potrebbe comparire il dialog di sistema "iPad Deck vorrebbe accedere al tuo Calendario". Premi Consenti.';
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/admin/calendar_authorize', true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) { return; }
+        authBtn.disabled = false;
+        let data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        if (data && !data.ok && data.error) { statusLabel.textContent = 'Errore: ' + data.error; authBtn.style.display = ''; return; }
+        describe(data && data.ok ? data.status : null);
+      };
+      xhr.send();
+    });
+
+    box.appendChild(el('div', { className: 'note', style: 'margin:0 0 8px;' }, [statusLabel]));
+    box.appendChild(authBtn);
+    checkStatus();
+  }
+
+  // --------------------------------------------------- mappa pagine contestuali
+
+  function renderContextualMap() {
+    const box = document.getElementById('ctxMap');
+    box.innerHTML = '';
+    box.appendChild(el('div', {
+      style: 'font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:8px;',
+      textContent: 'App in primo piano → pagina (vale solo se "Pagine contestuali" è attivo)'
+    }));
+
+    const entries = Object.keys(cfg.contextual_pages);
+
+    function syncFromRows(rows) {
+      const map = {};
+      rows.forEach(function (r) { if (r.app) { map[r.app] = r.page; } });
+      cfg.contextual_pages = map;
+    }
+
+    const rows = entries.map(function (k) { return { app: k, page: cfg.contextual_pages[k] }; });
+
+    function renderRows() {
+      const list = box.querySelector('.ctxrows') || el('div', { className: 'ctxrows' });
+      list.innerHTML = '';
+      rows.forEach(function (r, idx) {
+        const appInput = el('input', { type: 'text', value: r.app, placeholder: 'Nome processo, es. Spotify' });
+        appInput.style.flex = '1';
+        appInput.addEventListener('input', function () { r.app = appInput.value; syncFromRows(rows); });
+
+        const pageSel = el('select', {});
+        pageSel.style.width = '160px';
+        cfg.pages.forEach(function (pg) {
+          pageSel.appendChild(el('option', { value: pg.name, textContent: pg.name || '(senza nome)' }));
+        });
+        pageSel.value = r.page || (cfg.pages[0] && cfg.pages[0].name) || '';
+        pageSel.addEventListener('change', function () { r.page = pageSel.value; syncFromRows(rows); });
+
+        const del = el('button', { type: 'button', className: 'mv danger', textContent: '✕' });
+        del.addEventListener('click', function () {
+          rows.splice(idx, 1);
+          syncFromRows(rows);
+          renderRows();
+        });
+
+        list.appendChild(el('div', { className: 'rowtop', style: 'margin-bottom:6px;' }, [appInput, pageSel, del]));
+      });
+      if (!box.contains(list)) { box.insertBefore(list, box.lastChild); }
+    }
+
+    const addBtn = el('button', { type: 'button', className: 'btn2 small', textContent: '+ Aggiungi mappatura' });
+    addBtn.addEventListener('click', function () {
+      rows.push({ app: '', page: (cfg.pages[0] && cfg.pages[0].name) || '' });
+      syncFromRows(rows);
+      renderRows();
+    });
+
+    box.appendChild(el('div', { className: 'ctxrows' }));
+    renderRows();
+    box.appendChild(addBtn);
+
+    box.appendChild(el('div', {
+      style: 'font-size:12px;color:rgba(255,255,255,0.4);margin:14px 0 8px;',
+      textContent: 'Fasce orarie → pagina (si applica solo se nessuna app mappata è in primo piano)'
+    }));
+
+    const schedRows = cfg.contextual_schedule;
+
+    function renderSchedRows() {
+      const list = box.querySelector('.schedrows') || el('div', { className: 'schedrows' });
+      list.innerHTML = '';
+      schedRows.forEach(function (r, idx) {
+        const startInput = el('input', { type: 'time', value: r.start || '' });
+        startInput.style.width = '110px';
+        startInput.addEventListener('input', function () { r.start = startInput.value; });
+
+        const endInput = el('input', { type: 'time', value: r.end || '' });
+        endInput.style.width = '110px';
+        endInput.addEventListener('input', function () { r.end = endInput.value; });
+
+        const pageSel = el('select', {});
+        pageSel.style.width = '140px';
+        cfg.pages.forEach(function (pg) {
+          pageSel.appendChild(el('option', { value: pg.name, textContent: pg.name || '(senza nome)' }));
+        });
+        pageSel.value = r.page || (cfg.pages[0] && cfg.pages[0].name) || '';
+        pageSel.addEventListener('change', function () { r.page = pageSel.value; });
+
+        const del = el('button', { type: 'button', className: 'mv danger', textContent: '✕' });
+        del.addEventListener('click', function () {
+          schedRows.splice(idx, 1);
+          renderSchedRows();
+        });
+
+        list.appendChild(el('div', { className: 'rowtop', style: 'margin-bottom:6px;' }, [startInput, endInput, pageSel, del]));
+      });
+      if (!box.contains(list)) { box.insertBefore(list, box.lastChild); }
+    }
+
+    const addSchedBtn = el('button', { type: 'button', className: 'btn2 small', textContent: '+ Aggiungi fascia oraria' });
+    addSchedBtn.addEventListener('click', function () {
+      schedRows.push({ start: '09:00', end: '18:00', page: (cfg.pages[0] && cfg.pages[0].name) || '' });
+      renderSchedRows();
+    });
+
+    box.appendChild(el('div', { className: 'schedrows' }));
+    renderSchedRows();
+    box.appendChild(addSchedBtn);
+  }
+
+  gridCols.addEventListener('change', function () {
+    cfg.grid.columns = Math.max(1, Math.min(8, parseInt(gridCols.value, 10) || 4));
+    gridCols.value = cfg.grid.columns;
+  });
+  gridRows.addEventListener('change', function () {
+    cfg.grid.rows = Math.max(1, Math.min(8, parseInt(gridRows.value, 10) || 3));
+    gridRows.value = cfg.grid.rows;
+  });
+
+  // --------------------------------------------------------------- pagine
+
+  function newButton() {
+    return { label: 'Nuovo', icon: '', color: '#2b2d31', action: { type: 'shell', command: '' } };
+  }
+
+  function movePage(p, dir) {
+    const j = p + dir;
+    if (j < 0 || j >= cfg.pages.length) { return; }
+    const tmp = cfg.pages[p];
+    cfg.pages[p] = cfg.pages[j];
+    cfg.pages[j] = tmp;
+    renderPages();
+  }
+
+  function deletePage(p) {
+    const name = cfg.pages[p].name || ('Pagina ' + (p + 1));
+    if (!confirm('Eliminare la pagina "' + name + '" e tutti i suoi pulsanti?')) { return; }
+    cfg.pages.splice(p, 1);
+    renderPages();
+  }
+
+  function addPage() {
+    cfg.pages.push({ name: 'Nuova pagina', buttons: [] });
+    renderPages();
+  }
+
+  function moveButton(p, i, dir) {
+    const list = cfg.pages[p].buttons;
+    const j = i + dir;
+    if (j < 0 || j >= list.length) { return; }
+    const tmp = list[i];
+    list[i] = list[j];
+    list[j] = tmp;
+    renderPages();
+  }
+
+  function deleteButton(p, i) {
+    const b = cfg.pages[p].buttons[i];
+    if (!confirm('Eliminare il pulsante "' + (b.label || '(senza nome)') + '"?')) { return; }
+    cfg.pages[p].buttons.splice(i, 1);
+    expanded.delete(p + ':' + i);
+    renderPages();
+  }
+
+  function addButton(p) {
+    cfg.pages[p].buttons.push(newButton());
+    expanded.add(p + ':' + (cfg.pages[p].buttons.length - 1));
+    renderPages();
+  }
+
+  function toggleExpanded(p, i) {
+    const k = p + ':' + i;
+    if (expanded.has(k)) { expanded.delete(k); } else { expanded.add(k); }
+    renderPages();
+  }
+
+  // ------------------------------------------------- pannello azione pulsante
+
+  function actionField(label, inputEl) {
+    if (!inputEl.id) { inputEl.id = nextFieldId(); }
+    return el('div', { className: 'field' }, [el('label', { htmlFor: inputEl.id, textContent: label }), inputEl]);
+  }
+
+  function renderActionFields(container, action) {
+    container.innerHTML = '';
+    const type = action.type;
+
+    if (type === 'shortcut') {
+      const name = el('input', { type: 'text', value: action.name || '', placeholder: 'Nome del comando rapido' });
+      name.addEventListener('input', function () { action.name = name.value; });
+      container.appendChild(actionField('Comando rapido', name));
+
+    } else if (type === 'applescript') {
+      const script = el('textarea', { value: action.script || '', placeholder: 'tell application "Spotify" to playpause' });
+      script.addEventListener('input', function () { action.script = script.value; });
+      container.appendChild(actionField('Script AppleScript', script));
+
+    } else if (type === 'keys') {
+      const summary = el('div', { className: 'editmsg' });
+      function describeKeys() {
+        const mods = (action.modifiers || []).join(' + ');
+        let keyName;
+        if (action.keycode !== undefined) { keyName = KEYCODE_NAMES[action.keycode] || ('codice ' + action.keycode); }
+        else { keyName = action.key ? ('"' + action.key + '"') : '(nessuno)'; }
+        summary.textContent = 'Tasto: ' + (mods ? mods + ' + ' : '') + keyName;
+      }
+      describeKeys();
+      container.appendChild(summary);
+
+      const recordBtn = el('button', { type: 'button', className: 'btn2 small', textContent: 'Registra' });
+      const cancelBtn = el('button', { type: 'button', className: 'btn2 small', textContent: 'Annulla', style: 'display:none;' });
+      recordBtn.addEventListener('click', function () {
+        recordingKey = { action: action, describe: describeKeys, summary: summary };
+        summary.textContent = 'Premi un tasto…';
+        recordBtn.style.display = 'none';
+        cancelBtn.style.display = '';
+      });
+      cancelBtn.addEventListener('click', function () {
+        recordingKey = null;
+        describeKeys();
+        recordBtn.style.display = '';
+        cancelBtn.style.display = 'none';
+      });
+      container.appendChild(el('div', { className: 'editactions' }, [recordBtn, cancelBtn]));
+
+      const modGroup = el('div', { className: 'modgroup', style: 'margin-top:10px;' });
+      ['command', 'shift', 'option', 'control'].forEach(function (m) {
+        const cb = el('input', { type: 'checkbox', checked: (action.modifiers || []).indexOf(m) !== -1 });
+        cb.addEventListener('change', function () {
+          const mods = new Set(action.modifiers || []);
+          if (cb.checked) { mods.add(m); } else { mods.delete(m); }
+          action.modifiers = Array.from(mods);
+          describeKeys();
+        });
+        modGroup.appendChild(el('label', {}, [cb, document.createTextNode(m)]));
+      });
+      container.appendChild(modGroup);
+
+    } else if (type === 'open') {
+      const isApp = action.app !== undefined;
+      const mode = el('select', {}, [
+        el('option', { value: 'app', textContent: 'Apri app' }),
+        el('option', { value: 'url', textContent: 'Apri sito/file' })
+      ]);
+      mode.value = isApp ? 'app' : 'url';
+      const valueInput = el('input', { type: 'text', value: isApp ? (action.app || '') : (action.url || ''), placeholder: isApp ? 'Nome app, es. Figma' : 'https://…' });
+      function applyValue() {
+        if (mode.value === 'app') { action.app = valueInput.value; delete action.url; }
+        else { action.url = valueInput.value; delete action.app; }
+      }
+      mode.addEventListener('change', function () {
+        valueInput.placeholder = mode.value === 'app' ? 'Nome app, es. Figma' : 'https://…';
+        valueInput.value = '';
+        applyValue();
+      });
+      valueInput.addEventListener('input', applyValue);
+      container.appendChild(actionField('Tipo', mode));
+      container.appendChild(actionField('Valore', valueInput));
+
+    } else if (type === 'shell') {
+      const command = el('input', { type: 'text', value: action.command || '', placeholder: 'open ~/Downloads' });
+      command.addEventListener('input', function () { action.command = command.value; });
+      container.appendChild(actionField('Comando di Terminale', command));
+
+    } else if (type === 'sequence') {
+      action.steps = action.steps || [];
+      const list = el('div', { className: 'seqsteps' });
+
+      function renderSteps() {
+        list.innerHTML = '';
+        action.steps.forEach(function (step, si) {
+          const stepBox = el('div', { className: 'editpanel', style: 'margin-bottom:8px;' });
+          const stepType = el('select', {}, [
+            el('option', { value: 'shortcut', textContent: 'Comando rapido' }),
+            el('option', { value: 'applescript', textContent: 'AppleScript' }),
+            el('option', { value: 'keys', textContent: 'Scorciatoia da tastiera' }),
+            el('option', { value: 'open', textContent: 'Apri app/sito' }),
+            el('option', { value: 'shell', textContent: 'Comando Terminale' })
+          ]);
+          stepType.value = step.type || 'shell';
+          const stepFieldsEl = el('div');
+          renderActionFields(stepFieldsEl, step);
+          stepType.addEventListener('change', function () {
+            action.steps[si] = { type: stepType.value };
+            renderSteps();
+          });
+
+          const up = el('button', { type: 'button', className: 'mv', textContent: '↑', disabled: si === 0 });
+          up.addEventListener('click', function () {
+            const tmp = action.steps[si - 1]; action.steps[si - 1] = action.steps[si]; action.steps[si] = tmp;
+            renderSteps();
+          });
+          const down = el('button', { type: 'button', className: 'mv', textContent: '↓', disabled: si === action.steps.length - 1 });
+          down.addEventListener('click', function () {
+            const tmp = action.steps[si + 1]; action.steps[si + 1] = action.steps[si]; action.steps[si] = tmp;
+            renderSteps();
+          });
+          const del = el('button', { type: 'button', className: 'mv danger', textContent: '✕' });
+          del.addEventListener('click', function () { action.steps.splice(si, 1); renderSteps(); });
+
+          stepBox.appendChild(el('div', { className: 'rowtop', style: 'margin-bottom:8px;' }, [
+            el('span', { style: 'flex:1;font-size:12px;color:rgba(255,255,255,0.4);', textContent: 'Passo ' + (si + 1) }),
+            up, down, del
+          ]));
+          stepBox.appendChild(actionField('Tipo passo', stepType));
+          stepBox.appendChild(stepFieldsEl);
+          list.appendChild(stepBox);
+        });
+      }
+      renderSteps();
+      container.appendChild(list);
+
+      const addStepBtn = el('button', { type: 'button', className: 'btn2 small', textContent: '+ Passo' });
+      addStepBtn.addEventListener('click', function () {
+        action.steps.push({ type: 'shell', command: '' });
+        renderSteps();
+      });
+      container.appendChild(addStepBtn);
+    }
+
+    if (type !== 'sequence') {
+      const timeout = el('input', { type: 'number', min: '1', value: action.timeout || '' , placeholder: '15'});
+      timeout.addEventListener('input', function () {
+        if (timeout.value) { action.timeout = parseInt(timeout.value, 10); } else { delete action.timeout; }
+      });
+      container.appendChild(actionField('Timeout (secondi, opzionale)', timeout));
+    }
+  }
+
+  function renderEditPanel(p, i) {
+    const b = cfg.pages[p].buttons[i];
+    const panel = el('div', { className: 'editpanel' });
+
+    const labelField = el('input', { type: 'text', value: b.label || '' });
+    labelField.addEventListener('input', function () { b.label = labelField.value; });
+    const iconPreview = el('span', { className: 'iconpreview' });
+    const iconSelect = el('select', {}, [el('option', { value: '', textContent: '— nessuna —' })].concat(
+      ICON_LIST.map(function (ic) { return el('option', { value: ic.file, textContent: ic.label }); })
+    ));
+    function updateIconPreview() {
+      iconPreview.style.cssText = /\.svg$/.test(b.icon || '') ? 'width:22px;height:22px;flex:none;' + iconMaskStyle(b.icon) : '';
+    }
+    iconSelect.value = /\.svg$/.test(b.icon || '') ? b.icon : '';
+    iconSelect.addEventListener('change', function () {
+      if (iconSelect.value) { b.icon = iconSelect.value; } else { delete b.icon; }
+      updateIconPreview();
+    });
+    updateIconPreview();
+    const iconField = el('div', { className: 'iconpick' }, [iconPreview, iconSelect]);
+    const colorField = el('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#2b2d31' });
+    colorField.addEventListener('input', function () { b.color = colorField.value; });
+    const widgetSelect = el('select', {}, [
+      el('option', { value: '', textContent: 'Nessuno' }),
+      el('option', { value: 'clock', textContent: 'Orologio' }),
+      el('option', { value: 'nowplaying', textContent: 'In riproduzione' }),
+      el('option', { value: 'macstatus', textContent: 'Stato Mac' })
+    ]);
+    widgetSelect.value = b.widget || '';
+    widgetSelect.addEventListener('change', function () {
+      if (widgetSelect.value) { b.widget = widgetSelect.value; } else { delete b.widget; }
+    });
+
+    panel.appendChild(el('div', { className: 'field-row' }, [
+      actionField('Etichetta', labelField),
+      actionField('Icona', iconField),
+      actionField('Colore', colorField),
+      actionField('Widget', widgetSelect)
+    ]));
+
+    const typeSelect = el('select', {}, [
+      el('option', { value: 'shortcut', textContent: 'Comando rapido' }),
+      el('option', { value: 'applescript', textContent: 'AppleScript' }),
+      el('option', { value: 'keys', textContent: 'Scorciatoia da tastiera' }),
+      el('option', { value: 'open', textContent: 'Apri app/sito' }),
+      el('option', { value: 'shell', textContent: 'Comando Terminale' }),
+      el('option', { value: 'sequence', textContent: 'Sequenza' })
+    ]);
+    typeSelect.value = b.action.type;
+    const actionFieldsEl = el('div');
+    renderActionFields(actionFieldsEl, b.action);
+    typeSelect.addEventListener('change', function () {
+      b.action = { type: typeSelect.value };
+      renderActionFields(actionFieldsEl, b.action);
+    });
+    panel.appendChild(actionField('Azione', typeSelect));
+    panel.appendChild(actionFieldsEl);
+
+    const testBtn = el('button', { type: 'button', className: 'btn2 small', textContent: 'Prova' });
+    const testMsg = el('span', { className: 'editmsg' });
+    testBtn.addEventListener('click', function () {
+      testBtn.disabled = true;
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/admin/test', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) { return; }
+        testBtn.disabled = false;
+        let data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        if (xhr.status === 200 && data && data.ok) {
+          testMsg.textContent = 'OK' + (data.message ? ': ' + data.message : '');
+        } else {
+          testMsg.textContent = 'Errore: ' + ((data && (data.error || data.message)) || xhr.status);
+        }
+        setTimeout(function () { testMsg.textContent = ''; }, 4000);
+      };
+      xhr.send(JSON.stringify(b.action));
+    });
+    const closeBtn = el('button', { type: 'button', className: 'btn2 small', textContent: 'Chiudi' });
+    closeBtn.addEventListener('click', function () { toggleExpanded(p, i); });
+
+    panel.appendChild(el('div', { className: 'editactions' }, [testBtn, closeBtn, testMsg]));
+    return panel;
+  }
+
+  // --------------------------------------------------------------- render
+
+  function renderPages() {
+    recordingKey = null; // il pannello che ascoltava i tasti viene ricreato
+    editor.innerHTML = '';
+    cfg.pages.forEach(function (page, p) {
+      const nameInput = el('input', { type: 'text', value: page.name || '' });
+      nameInput.addEventListener('input', function () { page.name = nameInput.value; });
+
+      const up = el('button', { type: 'button', className: 'smallbtn', textContent: '↑', disabled: p === 0 });
+      up.addEventListener('click', function () { movePage(p, -1); });
+      const down = el('button', { type: 'button', className: 'smallbtn', textContent: '↓', disabled: p === cfg.pages.length - 1 });
+      down.addEventListener('click', function () { movePage(p, 1); });
+      const del = el('button', { type: 'button', className: 'smallbtn danger', textContent: '✕' });
+      del.addEventListener('click', function () { deletePage(p); });
+
+      const picon = el('span', { className: 'iconpreview' });
+      const piconSel = el('select', { title: 'Icona della sezione' }, ICON_LIST.map(function (ic) {
+        return el('option', { value: ic.file, textContent: ic.label });
+      }));
+      piconSel.value = page.icon || 'squares-four.svg';
+      function updatePicon() { picon.style.cssText = 'width:20px;height:20px;flex:none;' + iconMaskStyle(piconSel.value); }
+      piconSel.addEventListener('change', function () { page.icon = piconSel.value; updatePicon(); });
+      updatePicon();
+      const playerChk = el('input', { type: 'checkbox', checked: page.music_player === true });
+      playerChk.addEventListener('change', function () {
+        if (playerChk.checked) { page.music_player = true; } else { delete page.music_player; }
+      });
+      const playerLbl = el('label', { className: 'pflag', title: 'Mostra questa sezione come player musicale a schermo intero' }, [playerChk, el('span', { textContent: 'Player' })]);
+      const homeChk = el('input', { type: 'checkbox', checked: page.hide_on_home !== true });
+      homeChk.addEventListener('change', function () {
+        if (homeChk.checked) { delete page.hide_on_home; } else { page.hide_on_home = true; }
+      });
+      const homeLbl = el('label', { className: 'pflag', title: 'Mostra il widget di questa sezione nella Home' }, [homeChk, el('span', { textContent: 'In Home' })]);
+
+      editor.appendChild(el('div', { className: 'pagehead' }, [picon, piconSel, nameInput, homeLbl, playerLbl, up, down, del]));
+
+      if (!page.buttons.length) {
+        editor.appendChild(el('div', { className: 'prow' }, [el('span', { className: 'pempty', textContent: 'Nessun pulsante' })]));
+      }
+
+      page.buttons.forEach(function (b, i) {
+        const k = p + ':' + i;
+        const row = el('div', { className: 'prow' });
+
+        const ico = /\.svg$/.test(b.icon || '')
+          ? el('span', { className: 'pico', style: iconMaskStyle(b.icon) })
+          : el('span', { className: 'pico', textContent: b.icon || '·' });
+        const lbl = el('input', { type: 'text', className: 'plabel', value: b.label || '' });
+        lbl.addEventListener('input', function () { b.label = lbl.value; });
+
+        const editBtn = el('button', { type: 'button', className: 'smallbtn wide', textContent: expanded.has(k) ? 'Chiudi' : 'Modifica' });
+        editBtn.addEventListener('click', function () { toggleExpanded(p, i); });
+        const up = el('button', { type: 'button', className: 'mv', textContent: '↑', disabled: i === 0 });
+        up.addEventListener('click', function () { moveButton(p, i, -1); });
+        const down = el('button', { type: 'button', className: 'mv', textContent: '↓', disabled: i === page.buttons.length - 1 });
+        down.addEventListener('click', function () { moveButton(p, i, 1); });
+        const del = el('button', { type: 'button', className: 'mv danger', textContent: '✕' });
+        del.addEventListener('click', function () { deleteButton(p, i); });
+
+        row.appendChild(el('div', { className: 'rowtop' }, [ico, lbl, editBtn, up, down, del]));
+        if (expanded.has(k)) { row.appendChild(renderEditPanel(p, i)); }
+        editor.appendChild(row);
+      });
+
+      const addBtn = el('button', { type: 'button', className: 'btn2 small', textContent: '+ Pulsante', style: 'margin-top:4px;' });
+      addBtn.addEventListener('click', function () { addButton(p); });
+      editor.appendChild(addBtn);
+    });
+  }
+
+  // ------------------------------------------------------- registrazione tasti
+
+  document.addEventListener('keydown', function (e) {
+    if (!recordingKey) { return; }
+    if (MODIFIER_KEYS.indexOf(e.key) !== -1) { return; }
+    e.preventDefault();
+    const action = recordingKey.action;
+    const mods = [];
+    if (e.metaKey) { mods.push('command'); }
+    if (e.shiftKey) { mods.push('shift'); }
+    if (e.altKey) { mods.push('option'); }
+    if (e.ctrlKey) { mods.push('control'); }
+    action.modifiers = mods;
+    if (SPECIAL_KEYS.hasOwnProperty(e.code)) {
+      action.keycode = SPECIAL_KEYS[e.code];
+      delete action.key;
+    } else {
+      action.key = e.key.toLowerCase();
+      delete action.keycode;
+    }
+    recordingKey.describe();
+    recordingKey = null;
+    renderPages();
+  }, true);
+
+  // --------------------------------------------------------------- caricamento/salvataggio
+
+  function loadConfig() {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/admin/config', true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      if (xhr.status !== 200) {
+        editor.textContent = 'Errore nel leggere config.json.';
+        return;
+      }
+      let loaded = null;
+      try { loaded = JSON.parse(xhr.responseText); } catch (e) {}
+      if (!loaded) {
+        editor.textContent = 'config.json non valido.';
+        return;
+      }
+      cfg = applyDefaults(loaded);
+      gridCols.value = cfg.grid.columns;
+      gridRows.value = cfg.grid.rows;
+      renderSwitches();
+      renderCalendarAuth();
+      renderContextualMap();
+      renderPages();
+    };
+    xhr.send();
+  }
+
+  addPageBtn.addEventListener('click', addPage);
+
+  saveBtn.addEventListener('click', function () {
+    if (!cfg) { return; }
+    saveBtn.disabled = true;
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/admin/config', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      saveBtn.disabled = false;
+      let data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status === 200 && data && data.ok) {
+        saveBtn.className = 'btn2 done';
+        saveMsg.textContent = 'Salvato. L\'iPad lo vedrà entro 30 secondi.';
+      } else {
+        saveBtn.className = 'btn2 err';
+        saveMsg.textContent = (data && data.error) || ('Errore ' + xhr.status);
+      }
+      setTimeout(function () { saveBtn.className = 'btn2'; }, 2000);
+    };
+    xhr.send(JSON.stringify(cfg));
+  });
+
+  loadConfig();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>iPad Deck — Frosted Minimal — Admin</title>
+<style>
+  :root{
+    --accent:#0A84FF;
+    --accent-deep:#0051D5;
+    --success:#30D158;
+    --warn:#FF9F0A;
+    --error:#FF453A;
+    --glass-hi:rgba(255,255,255,0.32);
+    --text-1:rgba(255,255,255,0.94);
+    --text-2:rgba(255,255,255,0.64);
+    --text-3:rgba(255,255,255,0.46);
+  }
+  html,body{
+    width:1440px; height:900px; margin:0; padding:0; overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    background:#0a0b10;
+  }
+  .wallpaper{position:absolute; inset:0; width:1440px; height:900px; overflow:hidden; z-index:0;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(10,132,255,0.14), transparent 42%),
+      radial-gradient(circle at 92% 18%, rgba(130,90,255,0.10), transparent 40%),
+      radial-gradient(circle at 60% 95%, rgba(10,132,255,0.08), transparent 45%),
+      linear-gradient(165deg, #0b0d13 0%, #14161e 50%, #090a0e 100%);
+  }
+  .blob{position:absolute; border-radius:50%; filter:blur(90px);}
+  .blob-a{width:560px; height:560px; background:#0A84FF; top:-200px; left:-120px; opacity:0.16;}
+  .blob-b{width:480px; height:480px; background:#5E5CE6; bottom:-160px; right:-100px; opacity:0.12;}
+
+  .app{position:relative; width:1440px; height:900px; z-index:1; box-sizing:border-box;
+    display:flex; gap:20px; padding:20px; box-sizing:border-box;}
+
+  .glass{
+    background:rgba(255,255,255,0.065);
+    backdrop-filter:blur(30px) saturate(180%);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);
+    box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 40px -14px rgba(0,0,0,0.55);
+  }
+
+  .icon{display:inline-flex; color:inherit;}
+  .icon svg{width:100%; height:100%; display:block;}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{width:232px; flex:0 0 auto; border-radius:26px; padding:22px 14px; box-sizing:border-box;
+    display:flex; flex-direction:column;}
+  .brand{padding:6px 10px 20px 10px;}
+  .brand .name{font-size:17px; font-weight:700; color:var(--text-1); letter-spacing:-0.2px;}
+  .brand .sub{font-size:12px; color:var(--text-3); font-weight:500; margin-top:2px;}
+
+  .nav{display:flex; flex-direction:column; gap:4px;}
+  .nav-item{display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:14px;
+    color:var(--text-2); font-size:13.5px; font-weight:600;}
+  .nav-item .icon{width:18px; height:18px;}
+  .nav-item.active{background:rgba(10,132,255,0.26); color:#eaf4ff;}
+
+  .sidebar-foot{margin-top:auto; padding:10px 12px; font-size:11px; color:var(--text-3); font-weight:500;}
+
+  /* ---------- center / ipad preview ---------- */
+  .center{flex:1 1 auto; border-radius:26px; display:flex; align-items:center; justify-content:center;
+    position:relative;}
+  .center-label{position:absolute; top:22px; left:28px; font-size:12.5px; font-weight:600; color:var(--text-3);
+    letter-spacing:0.3px; text-transform:uppercase;}
+
+  .ipad-frame{width:700px; height:525px; border-radius:38px; background:#000;
+    padding:16px; box-sizing:border-box; box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+    position:relative;}
+  .ipad-cam{position:absolute; top:7px; left:50%; transform:translateX(-50%);
+    width:6px; height:6px; border-radius:999px; background:#222;}
+  .ipad-screen{width:100%; height:100%; border-radius:22px; overflow:hidden; position:relative;
+    background:#0b0d12;}
+
+  .mini-wallpaper{position:absolute; inset:0;
+    background:
+      radial-gradient(circle at 18% 12%, rgba(10,132,255,0.18), transparent 45%),
+      radial-gradient(circle at 85% 20%, rgba(130,90,255,0.14), transparent 40%),
+      linear-gradient(160deg, #0c0e14 0%, #15171f 45%, #0a0b10 100%);
+  }
+
+  .mini-statusbar{position:absolute; top:10px; left:14px; right:14px; height:26px; border-radius:999px;
+    display:flex; align-items:center; justify-content:space-between; padding:0 12px; box-sizing:border-box;
+    font-size:10px; font-weight:600; color:var(--text-1);}
+  .mini-statusbar .right{display:flex; align-items:center; gap:7px; color:var(--text-2);}
+  .mini-statusbar .icon{width:9px; height:9px;}
+
+  .mini-content{position:absolute; top:46px; bottom:62px; left:14px; right:14px;
+    display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:9px;}
+  .mini-tile{border-radius:14px; padding:10px; box-sizing:border-box; display:flex; flex-direction:column;
+    justify-content:space-between;}
+  .mini-tile.t-work{background:linear-gradient(150deg, rgba(10,132,255,0.24), rgba(255,255,255,0.04));}
+  .mini-tile.t-wait{background:linear-gradient(150deg, rgba(255,159,10,0.20), rgba(255,255,255,0.04));}
+  .mini-tile.t-done{background:linear-gradient(150deg, rgba(48,209,88,0.18), rgba(255,255,255,0.04));}
+  .mini-tile.t-idle{background:linear-gradient(150deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03));}
+  .mini-tile .ttl{font-size:9.5px; font-weight:700; color:var(--text-1);}
+  .mini-tile .sub{font-size:7.5px; font-weight:500; color:var(--text-2); margin-top:2px;}
+  .mini-dot{width:10px; height:10px; border-radius:999px;}
+  .mini-dot.d-work{background:rgba(10,132,255,0.9);}
+  .mini-dot.d-wait{background:rgba(255,159,10,0.9);}
+  .mini-dot.d-done{background:rgba(48,209,88,0.9);}
+  .mini-dot.d-idle{background:rgba(255,255,255,0.5);}
+  .mini-row{display:flex; align-items:center; justify-content:space-between;}
+
+  .mini-tabbar{position:absolute; bottom:10px; left:50%; transform:translateX(-50%);
+    display:flex; gap:14px; border-radius:999px; padding:6px 14px; box-sizing:border-box;}
+  .mini-tab{display:flex; flex-direction:column; align-items:center; gap:2px; color:var(--text-2);}
+  .mini-tab .icon{width:11px; height:11px;}
+  .mini-tab .lbl{font-size:6.5px; font-weight:700;}
+  .mini-tab.active{color:#eaf4ff;}
+  .mini-tab.active .icon{color:var(--accent);}
+
+  /* ---------- inspector ---------- */
+  .inspector{width:312px; flex:0 0 auto; border-radius:26px; padding:22px 20px; box-sizing:border-box;
+    display:flex; flex-direction:column; gap:22px;}
+  .insp-title{font-size:15px; font-weight:700; color:var(--text-1);}
+
+  .insp-section{display:flex; flex-direction:column; gap:10px;}
+  .insp-label{font-size:11.5px; font-weight:600; color:var(--text-3); text-transform:uppercase; letter-spacing:0.4px;}
+
+  .segmented{display:flex; background:rgba(255,255,255,0.07); border-radius:999px; padding:4px; gap:4px;}
+  .segmented .seg{flex:1; text-align:center; padding:7px 0; border-radius:999px; font-size:12.5px;
+    font-weight:600; color:var(--text-2);}
+  .segmented .seg.active{background:var(--accent-deep); color:#fff;}
+
+  .toggle-row{display:flex; align-items:center; justify-content:space-between;}
+  .toggle-row .t-label{font-size:13px; font-weight:500; color:var(--text-1);}
+  .toggle{width:40px; height:24px; border-radius:999px; position:relative; box-sizing:border-box; padding:2px;}
+  .toggle.on{background:var(--accent);}
+  .toggle.off{background:rgba(255,255,255,0.14);}
+  .toggle .knob{width:20px; height:20px; border-radius:999px; background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,0.4);}
+  .toggle.on .knob{margin-left:16px;}
+
+  .slider-track{width:100%; height:5px; border-radius:999px; background:rgba(255,255,255,0.14); position:relative;}
+  .slider-fill{position:absolute; left:0; top:0; bottom:0; width:62%; border-radius:999px; background:var(--accent);}
+  .slider-knob{position:absolute; top:50%; left:62%; width:16px; height:16px; border-radius:999px;
+    background:#fff; transform:translate(-50%,-50%); box-shadow:0 1px 4px rgba(0,0,0,0.5);}
+  .slider-wrap{position:relative; padding:7px 0;}
+
+  .swatches{display:flex; gap:12px;}
+  .swatch{width:26px; height:26px; border-radius:999px; box-sizing:border-box;}
+  .swatch.sel{box-shadow:0 0 0 2px rgba(255,255,255,0.8), inset 0 1px 0 rgba(255,255,255,0.4);}
+
+  .insp-divider{height:1px; background:rgba(255,255,255,0.08);}
+
+  .hint{font-size:12px; color:var(--text-3); line-height:1.4;}
+</style>
+</head>
+<body>
+  <div class="wallpaper">
+    <div class="blob blob-a"></div>
+    <div class="blob blob-b"></div>
+  </div>
+
+  <div class="app">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar glass">
+      <div class="brand">
+        <div class="name">iPad Deck</div>
+        <div class="sub">Pannello di gestione</div>
+      </div>
+      <div class="nav">
+        <div class="nav-item">
+          <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"/></svg></span>
+          Pagine
+        </div>
+        <div class="nav-item active">
+          <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg></span>
+          Claude
+        </div>
+        <div class="nav-item">
+          <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></span>
+          Calendario
+        </div>
+        <div class="nav-item">
+          <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/></svg></span>
+          Notifiche
+        </div>
+        <div class="nav-item">
+          <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"/></svg></span>
+          Aspetto
+        </div>
+        <div class="nav-item">
+          <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></svg></span>
+          Impostazioni
+        </div>
+      </div>
+      <div class="sidebar-foot">localhost:8765/admin</div>
+    </div>
+
+    <!-- CENTER / IPAD PREVIEW -->
+    <div class="center glass">
+      <div class="center-label">Anteprima — iPad mini &middot; Tab Claude</div>
+
+      <div class="ipad-frame">
+        <div class="ipad-cam"></div>
+        <div class="ipad-screen">
+          <div class="mini-wallpaper"></div>
+
+          <div class="mini-statusbar glass">
+            <span>21:47</span>
+            <div class="right">
+              <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M140,204a12,12,0,1,1-12-12A12,12,0,0,1,140,204ZM237.08,87A172,172,0,0,0,18.92,87,8,8,0,0,0,29.08,99.37a156,156,0,0,1,197.84,0A8,8,0,0,0,237.08,87ZM205,122.77a124,124,0,0,0-153.94,0A8,8,0,0,0,61,135.31a108,108,0,0,1,134.06,0,8,8,0,0,0,11.24-1.3A8,8,0,0,0,205,122.77Zm-32.26,35.76a76.05,76.05,0,0,0-89.42,0,8,8,0,0,0,9.42,12.94,60,60,0,0,1,70.58,0,8,8,0,1,0,9.42-12.94Z"/></svg></span>
+              <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,56H32A24,24,0,0,0,8,80v96a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56Zm8,120a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8ZM184,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm-40,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM64,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Zm192,0v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0Z"/></svg></span>
+            </div>
+          </div>
+
+          <div class="mini-content">
+            <div class="mini-tile glass t-work">
+              <div class="mini-row"><span class="ttl">project-alpha</span><span class="mini-dot d-work"></span></div>
+              <div class="sub">feat/onboarding &middot; 12m</div>
+            </div>
+            <div class="mini-tile glass t-wait">
+              <div class="mini-row"><span class="ttl">marketing-site</span><span class="mini-dot d-wait"></span></div>
+              <div class="sub">fix/hero-copy &middot; 34m</div>
+            </div>
+            <div class="mini-tile glass t-done">
+              <div class="mini-row"><span class="ttl">api-service</span><span class="mini-dot d-done"></span></div>
+              <div class="sub">chore/deps-bump &middot; 1h 02m</div>
+            </div>
+            <div class="mini-tile glass t-idle">
+              <div class="mini-row"><span class="ttl">infra-tools</span><span class="mini-dot d-idle"></span></div>
+              <div class="sub">refactor/queue &middot; 8m</div>
+            </div>
+          </div>
+
+          <div class="mini-tabbar glass">
+            <div class="mini-tab active">
+              <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg></span>
+              <span class="lbl">Claude</span>
+            </div>
+            <div class="mini-tab">
+              <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></span>
+              <span class="lbl">Cal.</span>
+            </div>
+            <div class="mini-tab">
+              <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></svg></span>
+              <span class="lbl">Lavoro</span>
+            </div>
+            <div class="mini-tab">
+              <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"/></svg></span>
+              <span class="lbl">Musica</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSPECTOR -->
+    <div class="inspector glass">
+      <div class="insp-title">Inspector</div>
+
+      <div class="insp-section">
+        <div class="insp-label">Vista pagina Claude</div>
+        <div class="segmented">
+          <div class="seg active">Griglia</div>
+          <div class="seg">Lista</div>
+        </div>
+      </div>
+
+      <div class="insp-divider"></div>
+
+      <div class="insp-section">
+        <div class="insp-label">Comportamento</div>
+        <div class="toggle-row">
+          <span class="t-label">Animazioni stato</span>
+          <div class="toggle on"><div class="knob"></div></div>
+        </div>
+        <div class="toggle-row">
+          <span class="t-label">Audio feedback</span>
+          <div class="toggle off"><div class="knob"></div></div>
+        </div>
+        <div class="toggle-row">
+          <span class="t-label">Riordino automatico</span>
+          <div class="toggle on"><div class="knob"></div></div>
+        </div>
+      </div>
+
+      <div class="insp-divider"></div>
+
+      <div class="insp-section">
+        <div class="insp-label">Intensit&agrave; vetro</div>
+        <div class="slider-wrap">
+          <div class="slider-track">
+            <div class="slider-fill"></div>
+            <div class="slider-knob"></div>
+          </div>
+        </div>
+        <div class="hint">Regola la trasparenza e la sfocatura delle superfici.</div>
+      </div>
+
+      <div class="insp-divider"></div>
+
+      <div class="insp-section">
+        <div class="insp-label">Colore accento</div>
+        <div class="swatches">
+          <div class="swatch sel" style="background:#0A84FF;"></div>
+          <div class="swatch" style="background:#30D158;"></div>
+          <div class="swatch" style="background:#FF9F0A;"></div>
+          <div class="swatch" style="background:#FF453A;"></div>
+          <div class="swatch" style="background:#8E8E93;"></div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</body>
+</html>

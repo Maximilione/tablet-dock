@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>iPad Deck — Direction B: Vivid System Colors (Admin)</title>
+<style>
+  html, body {
+    width: 1440px;
+    height: 900px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #090b12;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    position: relative;
+    width: 1440px;
+    height: 900px;
+    display: flex;
+  }
+
+  .bg {
+    position: absolute;
+    inset: 0;
+    width: 1440px;
+    height: 900px;
+    background:
+      radial-gradient(circle at 10% 10%, rgba(10,132,255,0.35) 0%, rgba(10,132,255,0) 45%),
+      radial-gradient(circle at 92% 8%,  rgba(191,90,242,0.30) 0%, rgba(191,90,242,0) 48%),
+      radial-gradient(circle at 85% 92%, rgba(64,200,224,0.28) 0%, rgba(64,200,224,0) 50%),
+      radial-gradient(circle at 8% 90%,  rgba(255,159,10,0.20) 0%, rgba(255,159,10,0) 48%),
+      linear-gradient(160deg, #0a0e1a 0%, #121020 55%, #0a1420 100%);
+  }
+
+  .icon { display: inline-flex; }
+  .icon svg { width: 100%; height: 100%; display: block; }
+
+  /* ---------------- sidebar ---------------- */
+  .sidebar {
+    position: relative;
+    z-index: 2;
+    width: 252px;
+    height: 900px;
+    flex: none;
+    padding: 28px 16px;
+    box-sizing: border-box;
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(34px) saturate(180%);
+    -webkit-backdrop-filter: blur(34px) saturate(180%);
+    border-right: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 8px 0 30px rgba(0,0,0,0.25);
+    display: flex;
+    flex-direction: column;
+    color: #fff;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px 26px;
+  }
+  .brand .chip {
+    width: 34px; height: 34px; border-radius: 12px;
+    background: linear-gradient(145deg, rgba(10,132,255,0.9), rgba(191,90,242,0.8));
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+  }
+  .brand .chip .icon { width: 18px; height: 18px; color: #fff; }
+  .brand .names .title { font-size: 15px; font-weight: 700; }
+  .brand .names .sub { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 1px; }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.62);
+  }
+  .nav-item .ichip {
+    width: 28px; height: 28px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.07);
+    flex: none;
+  }
+  .nav-item .ichip .icon { width: 15px; height: 15px; color: rgba(255,255,255,0.65); }
+
+  .nav-item.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(10,132,255,0.5), rgba(10,132,255,0.16));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .nav-item.active .ichip { background: rgba(255,255,255,0.22); }
+  .nav-item.active .ichip .icon { color: #fff; }
+
+  .nav-item.c-pagine .ichip .icon  { color: #64D2FF; }
+  .nav-item.c-cal .ichip .icon     { color: #BF5AF2; }
+  .nav-item.c-notif .ichip .icon   { color: #FF9F0A; }
+  .nav-item.c-aspetto .ichip .icon { color: #30D158; }
+  .nav-item.c-set .ichip .icon     { color: rgba(255,255,255,0.65); }
+
+  .nav-footer {
+    margin-top: auto;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.55);
+    font-weight: 600;
+  }
+
+  /* ---------------- center: ipad preview ---------------- */
+  .center {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .center-label {
+    color: rgba(255,255,255,0.5);
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+  }
+  .ipad-bezel {
+    width: 660px;
+    height: 512px;
+    border-radius: 34px;
+    background: linear-gradient(160deg, #1c1c22, #0c0c10);
+    box-shadow:
+      0 30px 70px rgba(0,0,0,0.55),
+      0 1px 0 rgba(255,255,255,0.08) inset;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .ipad-bezel::after {
+    content: "";
+    position: absolute;
+    top: 16px; left: 50%;
+    transform: translateX(-50%);
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+  }
+  .ipad-screen-mask {
+    width: 614px;
+    height: 460px;
+    border-radius: 18px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .mini-screen {
+    width: 1024px;
+    height: 768px;
+    transform: scale(0.6);
+    transform-origin: top left;
+    position: relative;
+  }
+
+  /* ----- replica of deck.html, scaled down ----- */
+  .mini-bg {
+    position: absolute; inset: 0; width: 1024px; height: 768px;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(10,132,255,0.55) 0%, rgba(10,132,255,0) 48%),
+      radial-gradient(circle at 88% 12%, rgba(191,90,242,0.50) 0%, rgba(191,90,242,0) 52%),
+      radial-gradient(circle at 80% 88%, rgba(64,200,224,0.45) 0%, rgba(64,200,224,0) 55%),
+      radial-gradient(circle at 15% 92%, rgba(255,159,10,0.30) 0%, rgba(255,159,10,0) 50%),
+      linear-gradient(160deg, #0a0e1a 0%, #130f1e 55%, #0a1420 100%);
+  }
+  .mini-statusbar {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 16px;
+    padding: 9px 22px; border-radius: 999px;
+    background: rgba(255,255,255,0.10);
+    border-top: 1px solid rgba(255,255,255,0.38);
+    color: #fff; font-size: 14px; font-weight: 650;
+  }
+  .mini-header { position: absolute; top: 66px; left: 40px; color: #fff; }
+  .mini-header h1 { margin: 0; font-size: 29px; font-weight: 650; }
+  .mini-header p { margin: 5px 0 0; font-size: 13px; color: rgba(255,255,255,0.6); font-weight: 500; }
+
+  .mini-grid {
+    position: absolute; top: 122px; left: 40px; right: 40px; height: 548px;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px;
+  }
+  .mini-tile {
+    border-radius: 28px; padding: 20px 22px;
+    border-top: 1px solid rgba(255,255,255,0.42);
+    box-shadow: 0 14px 34px rgba(0,0,0,0.38);
+    color: #fff; position: relative;
+  }
+  .mini-tile.blue   { background: linear-gradient(165deg, rgba(10,132,255,0.58), rgba(10,132,255,0.20)); }
+  .mini-tile.orange { background: linear-gradient(165deg, rgba(255,159,10,0.58), rgba(255,159,10,0.20)); }
+  .mini-tile.green  { background: linear-gradient(165deg, rgba(48,209,88,0.58),  rgba(48,209,88,0.20)); }
+  .mini-tile.violet { background: linear-gradient(165deg, rgba(191,90,242,0.58), rgba(191,90,242,0.20)); }
+  .mini-status-pill {
+    position: absolute; top: 20px; right: 22px;
+    padding: 6px 13px; border-radius: 999px; background: rgba(255,255,255,0.22);
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+  }
+  .mini-project { font-size: 19px; font-weight: 650; margin-top: 42px; }
+  .mini-branch { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,0.78); font-family: ui-monospace, monospace; }
+  .mini-prompt { margin-top: 10px; font-size: 13px; line-height: 1.4; color: rgba(255,255,255,0.68); }
+  .mini-elapsed { position: absolute; bottom: 20px; left: 22px; font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,0.72); }
+
+  .mini-tabbar {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 8px; border-radius: 999px;
+    background: rgba(22,22,32,0.48);
+    border-top: 1px solid rgba(255,255,255,0.35);
+    box-shadow: 0 14px 34px rgba(0,0,0,0.45);
+  }
+  .mini-tab {
+    padding: 11px 22px; border-radius: 999px; font-size: 14px; font-weight: 650;
+    color: rgba(255,255,255,0.68); display: flex; align-items: center; gap: 8px;
+  }
+  .mini-tab.active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(10,132,255,0.65), rgba(10,132,255,0.28));
+  }
+  .mini-badge {
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+    background: #fff; color: #0730A6; font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ---------------- right: inspector ---------------- */
+  .inspector {
+    position: relative;
+    z-index: 2;
+    width: 320px;
+    height: 900px;
+    flex: none;
+    box-sizing: border-box;
+    padding: 28px 22px;
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(34px) saturate(180%);
+    -webkit-backdrop-filter: blur(34px) saturate(180%);
+    border-left: 1px solid rgba(255,255,255,0.08);
+    box-shadow: -8px 0 30px rgba(0,0,0,0.25);
+    color: #fff;
+    overflow: hidden;
+  }
+  .inspector h2 {
+    margin: 0 0 20px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .panel {
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 18px;
+    background: rgba(255,255,255,0.05);
+    border-top: 1px solid rgba(255,255,255,0.14);
+  }
+  .panel-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 12px;
+  }
+
+  .segmented {
+    display: flex;
+    background: rgba(255,255,255,0.07);
+    border-radius: 999px;
+    padding: 4px;
+  }
+  .segmented .seg {
+    flex: 1;
+    text-align: center;
+    padding: 8px 0;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 650;
+    color: rgba(255,255,255,0.55);
+  }
+  .segmented .seg.active {
+    background: linear-gradient(135deg, rgba(10,132,255,0.7), rgba(10,132,255,0.32));
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 2px;
+  }
+  .toggle-row:not(:last-child) {
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .toggle-row .tname { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.85); }
+  .switch {
+    width: 42px; height: 25px; border-radius: 999px;
+    background: rgba(255,255,255,0.14);
+    position: relative;
+    flex: none;
+  }
+  .switch .knob {
+    position: absolute; top: 3px; left: 3px;
+    width: 19px; height: 19px; border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+  }
+  .switch.on { background: linear-gradient(135deg, #30D158, #22a245); }
+  .switch.on .knob { left: 20px; }
+
+  .slider-wrap { padding: 6px 2px 2px; }
+  .slider-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 14px; }
+  .slider-top .sname { font-weight: 600; color: rgba(255,255,255,0.85); }
+  .slider-top .sval { color: rgba(255,255,255,0.5); font-weight: 600; }
+  .slider-track {
+    height: 4px; border-radius: 999px;
+    background: rgba(255,255,255,0.14);
+    position: relative;
+  }
+  .slider-fill {
+    position: absolute; top: 0; left: 0; height: 4px; border-radius: 999px;
+    width: 65%;
+    background: linear-gradient(90deg, #0A84FF, #64D2FF);
+  }
+  .slider-thumb {
+    position: absolute; top: 50%; left: 65%;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: #fff;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+  }
+
+  .swatches { display: flex; gap: 11px; flex-wrap: wrap; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%;
+    position: relative;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.3);
+  }
+  .swatch.sel::after {
+    content: "";
+    position: absolute; inset: -4px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    line-height: 1.5;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bg"></div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand">
+      <div class="chip">
+        <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z"/></svg></span>
+      </div>
+      <div class="names">
+        <div class="title">iPad Deck</div>
+        <div class="sub">Pannello di gestione</div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item c-pagine">
+        <div class="ichip"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"/></svg></span></div>
+        <span>Pagine</span>
+      </div>
+      <div class="nav-item active">
+        <div class="ichip"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z"/></svg></span></div>
+        <span>Claude</span>
+      </div>
+      <div class="nav-item c-cal">
+        <div class="ichip"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/></svg></span></div>
+        <span>Calendario</span>
+      </div>
+      <div class="nav-item c-notif">
+        <div class="ichip"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/></svg></span></div>
+        <span>Notifiche</span>
+      </div>
+      <div class="nav-item c-aspetto">
+        <div class="ichip"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"/></svg></span></div>
+        <span>Aspetto</span>
+      </div>
+      <div class="nav-item c-set">
+        <div class="ichip"><span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></svg></span></div>
+        <span>Impostazioni</span>
+      </div>
+    </div>
+
+    <div class="nav-footer">iPad Deck &middot; v1.0</div>
+  </div>
+
+  <!-- CENTER: iPad preview -->
+  <div class="center">
+    <div class="center-label">Anteprima &middot; iPad mini &middot; tab Claude</div>
+    <div class="ipad-bezel">
+      <div class="ipad-screen-mask">
+        <div class="mini-screen">
+          <div class="mini-bg"></div>
+
+          <div class="mini-statusbar">
+            <span>14:32</span>
+          </div>
+
+          <div class="mini-header">
+            <h1>Claude</h1>
+            <p>4 sessioni &middot; 1 al lavoro &middot; 1 in attesa</p>
+          </div>
+
+          <div class="mini-grid">
+            <div class="mini-tile blue">
+              <div class="mini-status-pill">Al lavoro</div>
+              <div class="mini-project">project-alpha</div>
+              <div class="mini-branch">feat/onboarding</div>
+              <div class="mini-prompt">Rifattorizza il modulo di login per OAuth multiplo.</div>
+              <div class="mini-elapsed">12m</div>
+            </div>
+            <div class="mini-tile orange">
+              <div class="mini-status-pill">Ti aspetta</div>
+              <div class="mini-project">marketing-site</div>
+              <div class="mini-branch">fix/hero-copy</div>
+              <div class="mini-prompt">Aggiorna il testo della hero section.</div>
+              <div class="mini-elapsed">3m</div>
+            </div>
+            <div class="mini-tile green">
+              <div class="mini-status-pill">Finito</div>
+              <div class="mini-project">api-service</div>
+              <div class="mini-branch">chore/deps-bump</div>
+              <div class="mini-prompt">Aggiorna le dipendenze npm.</div>
+              <div class="mini-elapsed">41m</div>
+            </div>
+            <div class="mini-tile violet">
+              <div class="mini-status-pill">Interrotta</div>
+              <div class="mini-project">docs-portal</div>
+              <div class="mini-branch">feat/search-index</div>
+              <div class="mini-prompt">Implementa l'indicizzazione full-text.</div>
+              <div class="mini-elapsed">8m</div>
+            </div>
+          </div>
+
+          <div class="mini-tabbar">
+            <div class="mini-tab active">
+              <span>Claude</span>
+              <span class="mini-badge">4</span>
+            </div>
+            <div class="mini-tab"><span>Calendario</span></div>
+            <div class="mini-tab"><span>Lavoro</span></div>
+            <div class="mini-tab"><span>Musica</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSPECTOR -->
+  <div class="inspector">
+    <h2>Inspector</h2>
+
+    <div class="panel">
+      <div class="panel-label">Tema</div>
+      <div class="segmented">
+        <div class="seg">Chiaro</div>
+        <div class="seg active">Scuro</div>
+        <div class="seg">Auto</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-label">Opzioni superficie</div>
+      <div class="toggle-row">
+        <span class="tname">Effetto vetro</span>
+        <div class="switch on"><div class="knob"></div></div>
+      </div>
+      <div class="toggle-row">
+        <span class="tname">Badge numerici</span>
+        <div class="switch on"><div class="knob"></div></div>
+      </div>
+      <div class="toggle-row">
+        <span class="tname">Animazioni ridotte</span>
+        <div class="switch"><div class="knob"></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-label">Intensità sfocatura</div>
+      <div class="slider-wrap">
+        <div class="slider-top"><span class="sname">Blur</span><span class="sval">65%</span></div>
+        <div class="slider-track">
+          <div class="slider-fill"></div>
+          <div class="slider-thumb"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-label">Tinta di stato</div>
+      <div class="swatches">
+        <div class="swatch sel" style="background:#0A84FF;"></div>
+        <div class="swatch" style="background:#30D158;"></div>
+        <div class="swatch" style="background:#FF9F0A;"></div>
+        <div class="swatch" style="background:#FF453A;"></div>
+        <div class="swatch" style="background:#BF5AF2;"></div>
+        <div class="swatch" style="background:#40C8E0;"></div>
+      </div>
+      <div class="hint">Colore di sistema assegnato allo stato "Al lavoro".</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
