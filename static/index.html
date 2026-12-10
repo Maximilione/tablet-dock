@@ -290,6 +290,9 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
 .btn.down { -webkit-transform: scale(0.96); transform: scale(0.96); opacity: 0.85; }
 .btn.ok { box-shadow: inset 0 0 0 1px rgba(48,209,88,0.6), inset 0 1px 0 rgba(255,255,255,0.22), 0 0 16px rgba(48,209,88,0.25); }
 .btn.err { box-shadow: inset 0 0 0 1px rgba(255,69,58,0.6), inset 0 1px 0 rgba(255,255,255,0.22), 0 0 16px rgba(255,69,58,0.25); }
+.btn.bare, .btn.bare.ok, .btn.bare.err { background: none; box-shadow: none; overflow: visible; }
+.btn.bare.ok .bchip { box-shadow: inset 0 0 0 3px rgba(48,209,88,0.95); }
+.btn.bare.err .bchip { box-shadow: inset 0 0 0 3px rgba(255,69,58,0.95); }
 .btn .label { display: block; padding: 0 6px; font-weight: 600; line-height: 1.2; color: #f2f2f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .btn .widget { display: block; padding: 0 6px; line-height: 1.15; opacity: 0.8; }
 
@@ -895,7 +898,8 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
 
   // pulsante: tile vetro scuro, chip icona colorato (come le app CarPlay), etichetta sotto
   function buildButton(parent, b, w, h, pageIdx, i, small) {
-    var el = mk('div', 'btn', parent);
+    var el = mk('div', 'btn bare', parent);
+    el._base = 'btn bare';
     el.style.width = w + 'px';
     el.style.height = h + 'px';
     var chip = Math.max(32, Math.min(small ? 44 : 68, Math.round(h * 0.44)));
@@ -939,7 +943,10 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     var buttons = config.pages[pageIdx].buttons || [];
     var cols = 3, g = 8;
     var w = Math.floor((bw - g * (cols - 1)) / cols);
-    var h = Math.round(buttons.length > cols * 2 ? (bh - g) / 1.7 : (bh - g) / 2);
+    // senza riquadri: righe compatte (~95px), con mezza riga in vista se la sezione continua sotto
+    var fit = Math.max(2, Math.floor((bh + g) / 100));
+    var rowsTot = Math.ceil(buttons.length / cols);
+    var h = Math.floor((bh + g) / (fit + (rowsTot > fit ? 0.45 : 0)) - g);
     body.className = 'hcard-body scroller';
     for (var i = 0; i < buttons.length; i++) {
       var el = buildButton(body, buttons[i], w, h, pageIdx, i, true);
@@ -1126,9 +1133,9 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
 
   function bindPress(el, p, i) {
     onTap(el,
-      function () { el.className = 'btn down'; },
+      function () { el.className = (el._base || 'btn') + ' down'; },
       function (fire) {
-        el.className = 'btn';
+        el.className = el._base || 'btn';
         if (fire) { press(el, p, i); }
       });
   }
@@ -1149,9 +1156,10 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
   }
 
   function flash(el, cls) {
-    el.className = 'btn ' + cls;
+    var base = el._base || 'btn';
+    el.className = base + ' ' + cls;
     setTimeout(function () {
-      if (el.className === 'btn ' + cls) { el.className = 'btn'; }
+      if (el.className === base + ' ' + cls) { el.className = base; }
     }, 600);
   }
 

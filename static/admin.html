@@ -279,14 +279,13 @@ button { cursor: pointer; }
 .tiles { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1.5cqi; }
 .tile {
   container-type: inline-size; position: relative; aspect-ratio: var(--ar); border: 0; padding: 0; border-radius: calc(100cqi / var(--cols) * 0.085);
-  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 18px rgba(0,0,0,0.4);
+  background: transparent; box-shadow: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; color: #fff; overflow: hidden;
   transition: transform .14s, box-shadow .14s, opacity .14s;
 }
-.tile:hover { box-shadow: inset 0 1px 0 rgba(255,255,255,0.26), inset 0 0 0 1px rgba(255,255,255,0.12), 0 10px 22px rgba(0,0,0,0.45); }
+.tile:hover { background: rgba(255,255,255,0.05); }
 .tile:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px rgba(10,132,255,0.3); }
-.tile.sel { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px rgba(10,132,255,0.28), 0 10px 22px rgba(0,0,0,0.45); }
+.tile.sel { background: rgba(10,132,255,0.08); box-shadow: inset 0 0 0 2px var(--accent); }
 .tile.dragging { opacity: 0.35; transform: scale(0.96); }
 .tile.drop-before::before, .tile.drop-after::after { content: ''; position: absolute; top: 10%; bottom: 10%; width: 3px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 .tile.drop-before::before { left: 2px; }
