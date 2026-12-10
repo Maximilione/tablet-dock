@@ -721,6 +721,12 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
       // se scorre, la riga dopo sbircia: si capisce che c'e' altro sotto
       var vis = nBtn > cols * rows ? rows - 0.35 : rows;
       var cellH = Math.round((H - tabH - GAP * (rows + 1) + (vis < rows ? GAP : 0)) / vis);
+      // senza riquadri le celle piene lasciano troppo vuoto: celle compatte, blocco centrato
+      cellW = Math.min(cellW, 168);
+      cellH = Math.min(cellH, 152);
+      var offX = Math.round((W - cols * cellW - GAP * (cols - 1)) / 2) - GAP;
+      var gridRows = Math.ceil(nBtn / cols);
+      var offY = nBtn > cols * rows ? 6 : Math.max(0, Math.round((H - tabH - gridRows * (cellH + GAP) - GAP) / 2) - 16);
       gridEl.innerHTML = '';
       gridEl.scrollTop = 0;
       widgetEls.clock = []; widgetEls.nowplaying = []; widgetEls.macstatus = [];
@@ -728,11 +734,11 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
       var buttons = (config.pages[pageIdx] && config.pages[pageIdx].buttons) || [];
       for (var i = 0; i < buttons.length; i++) {
         var el = buildButton(gridEl, buttons[i], Math.round(cellW), cellH, pageIdx, i, false);
-        el.style.left = Math.round(GAP + (i % cols) * (cellW + GAP)) + 'px';
-        el.style.top = Math.round(GAP + Math.floor(i / cols) * (cellH + GAP)) + 'px';
+        el.style.left = Math.round(offX + GAP + (i % cols) * (cellW + GAP)) + 'px';
+        el.style.top = Math.round(offY + GAP + Math.floor(i / cols) * (cellH + GAP)) + 'px';
       }
       var spacer = mk('div', null, gridEl);
-      spacer.style.height = (GAP + Math.ceil(buttons.length / cols) * (cellH + GAP)) + 'px';
+      spacer.style.height = (offY + GAP + Math.ceil(buttons.length / cols) * (cellH + GAP)) + 'px';
     }
 
     var tabs = [{ key: 'home', label: 'Home', icon: VTAB_ICONS.home }].concat(sectionList());
