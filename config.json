@@ -193,5 +193,5 @@
   "calendar_enabled": true,
   "contextual_pages_enabled": false,
   "contextual_pages": {},
-  "notifications_enabled": true
+  "notifications_enabled": false
 }
