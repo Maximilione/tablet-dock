@@ -108,6 +108,10 @@ Le righe impostate in `grid.rows` sono quelle visibili. Se i pulsanti sono di pi
 - Bordo verde sul pulsante: azione riuscita.
 - Bordo rosso: errore, con un messaggio.
 
+### Notifiche
+Le ultime notifiche del Mac (app, tempo, titolo, testo) su schede in due colonne, più un widget in Home. Il pallino rosso nel dock conta le nuove notifiche e si azzera quando apri la tab. Arrivano anche quelle di Teams, Slack, Mail eccetera.
+La sezione compare **solo se** il Mac riesce a leggerle, cioè se Python ha il permesso **Accesso completo al disco** (vedi [§5](#5-permessi-macos)). Si attiva con `"notifications_enabled": true` o dall'interruttore nella pagina di gestione.
+
 ### Musica (player a schermo intero)
 È una pagina con `"music_player": true`. Mostra copertina grande, titolo, artista e app, i tasti precedente, play/pausa e successivo, e sotto i pulsanti extra della pagina (oggi Volume −, Volume + e Audio muto).
 Lo sfondo prende il colore della copertina. In pausa la traccia resta visibile, con la scritta "In pausa".
@@ -142,6 +146,10 @@ Ogni permesso lo chiede macOS alla prima occorrenza. Concedilo a **Python / pyth
 | Pulsanti `keys` (scorciatoie da tastiera) | Accessibilità | Impostazioni di Sistema → Privacy e sicurezza → Accessibilità |
 | Musica/Spotify, AppleScript verso app, pagine contestuali | Automazione (una voce per ogni app) | macOS chiede al primo uso: Consenti |
 | Calendario | Calendari | Pagina di gestione → **Autorizza Calendario**, poi Consenti nel dialogo che compare sul Mac |
+| Notifiche | Accesso completo al disco | Impostazioni → Privacy e sicurezza → Accesso completo al disco → **+** → `Python.app` del Python che fa girare il servizio |
+
+**Notifiche**: il database del Centro Notifiche (`~/Library/Group Containers/group.com.apple.usernoted/db2/db`) è protetto, e il servizio lo legge solo in lettura. Il permesso va dato al Python che esegue il servizio. Per sapere quale, guarda `ps aux | grep server.py`: con Homebrew è qualcosa come `/opt/homebrew/Cellar/python@3.14/<versione>/Frameworks/Python.framework/Versions/3.14/Resources/Python.app`.
+Attenzione: quel Python potrà leggere qualunque file. Se Homebrew aggiorna Python, il percorso cambia e il permesso va ridato. Finché manca, la sezione resta nascosta.
 
 Il permesso Calendari va chiesto **dal servizio in esecuzione**: per questo c'è il pulsante nella pagina di gestione. Lanciare l'helper a mano dal Terminale non basta, perché macOS dà il permesso al Terminale e non al servizio.
 
@@ -167,6 +175,7 @@ Puoi modificarlo dalla pagina di gestione oppure a mano con un editor. Le modifi
 ```
 - `claude_enabled`: mostra la tab Claude. È attiva se la chiave manca.
 - `calendar_enabled`: mostra la tab Calendario.
+- `notifications_enabled`: mostra la sezione Notifiche, se il permesso c'è.
 - `contextual_pages_enabled`: l'iPad cambia pagina da solo in base all'app in primo piano sul Mac (`contextual_pages`, nome app → nome pagina) oppure all'orario (`contextual_schedule`). Dopo un tocco manuale aspetta 15 secondi prima di cambiare di nuovo.
 
 ### Pagine
@@ -293,12 +302,13 @@ install.sh / uninstall.sh / restart.sh
 | `GET /api/claude`, `POST /api/claude/focus` | sessioni di Claude Code |
 | `GET /api/calendar`, `GET /api/calendar/month` | eventi di oggi, prossimo evento, mese |
 | `GET /api/nowplaying`, `GET /api/nowplaying/art`, `POST /api/nowplaying/control` | musica: traccia, copertina, comandi `playpause`/`next`/`prev` |
+| `GET /api/notifications` | ultime notifiche del Mac (`authorized: false` se manca il permesso) |
 | `GET /api/macstatus`, `GET /api/frontmost` | batteria, disco, app in primo piano |
 | `/admin`, `/api/admin/*` | solo da `localhost` |
 
 Tutte le API dell'iPad richiedono `?t=<token>`.
 
 ### Parametri URL per i test
-- `&page=claude`, `&page=calendar` o `&page=<n>`: apre direttamente una sezione (`n` parte da 1).
+- `&page=claude`, `&page=calendar`, `&page=notif` o `&page=<n>`: apre direttamente una sezione (`n` parte da 1).
 - `&calday=YYYY-MM-DD`: apre il calendario su quel giorno. `&calev=N` apre anche il dettaglio dell'evento numero N.
 - `&debug=1`: contatore FPS.

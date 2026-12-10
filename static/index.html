@@ -32,6 +32,19 @@ html, body {
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 6px 14px rgba(0,0,0,0.35); color: #fff; text-align: center; }
 .bchip-emoji { display: block; }
 #claude { position: absolute; left: 0; right: 0; top: 0; bottom: 0; touch-action: manipulation; display: none; }
+#notif { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: none; padding: 12px 16px 16px; box-sizing: border-box; -webkit-box-sizing: border-box; touch-action: manipulation; font-size: 0; }
+.ncard { display: inline-block; vertical-align: top; margin-bottom: 14px; border-radius: 20px; padding: 14px 16px; box-sizing: border-box; -webkit-box-sizing: border-box; font-size: 14px; }
+.ncard-head { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 8px; }
+.ncard-chip { width: 30px; height: 30px; border-radius: 8px; margin-right: 10px; -webkit-flex: none; flex: none; text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3); }
+.ncard-chip-l { font-size: 15px; font-weight: 800; color: #fff; line-height: 30px; }
+.ncard-app { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ncard-time { font-size: 12.5px; color: rgba(255,255,255,0.45); padding-left: 8px; white-space: nowrap; }
+.ncard-title { font-size: 16px; font-weight: 700; color: #fff; line-height: 1.25; }
+.ncard-sub { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.8); margin-top: 2px; }
+.ncard-body { font-size: 14px; color: rgba(255,255,255,0.7); line-height: 1.4; margin-top: 4px;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nempty { font-size: 16px; color: rgba(255,255,255,0.55); text-align: center; padding: 120px 40px 0; }
 #calgrid { position: absolute; left: 0; right: 0; top: 0; bottom: 0; touch-action: manipulation; display: none; }
 /* tab Calendario: mese a sinistra (celle vetro), agenda del giorno a destra */
 .calhead { position: absolute; height: 56px; }
@@ -375,6 +388,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
 <div id="grid" class="scroller"></div>
 <div id="claude" class="scroller"><div id="claudeEmpty">Carico sessioni…</div></div>
 <div id="calgrid"></div>
+<div id="notif" class="scroller"></div>
 <div id="home"></div>
 <div id="player">
   <div id="pArtPh"><span class="pglyph" style="-webkit-mask-image:url(/icons/music-notes.svg);mask-image:url(/icons/music-notes.svg)"></span></div>
@@ -406,12 +420,12 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
   var CLAUDE_REFRESH_MS = 2000;
   var CAL_REFRESH_MS = 60000;
   var CAL_HEIGHT = 66;
-  var VTAB_ICONS = { home: 'house.svg', claude: 'sparkle.svg', calendar: 'calendar-blank.svg' };
+  var VTAB_ICONS = { home: 'house.svg', claude: 'sparkle.svg', calendar: 'calendar-blank.svg', notif: 'bell.svg' };
   var TILE_COLORS = [
     ['#0A84FF', '#0060c9'], ['#BF5AF2', '#8a3fb5'], ['#FF375F', '#c41e45'],
     ['#30D158', '#1f9a40'], ['#FF9F0A', '#c77600'], ['#64D2FF', '#2b9fcc']
   ];
-  var VTAB_COLORS = { claude: ['#FF9F0A', '#d9740a'], calendar: ['#FF453A', '#c42a21'] };
+  var VTAB_COLORS = { claude: ['#FF9F0A', '#d9740a'], calendar: ['#FF453A', '#c42a21'], notif: ['#FF375F', '#c41e45'] };
   var NP_REFRESH_MS = 7000;
   var STAT_REFRESH_MS = 45000;
   var FRONTMOST_REFRESH_MS = 3500;
@@ -426,6 +440,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
   var claudeEl = document.getElementById('claude');
   var claudeEmptyEl = document.getElementById('claudeEmpty');
   var calgridEl = document.getElementById('calgrid');
+  var notifEl = document.getElementById('notif');
   var homeEl = document.getElementById('home');
   var playerEl = document.getElementById('player');
   var pArtEl = document.getElementById('pArt');
@@ -556,6 +571,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
           document.title = config.title || 'Deck';
           if (config.claude_enabled === false && page === 'claude') { page = 'home'; }
           render();
+          loadNotifications();
         }
         showStatus('');
       } else if (status === 403) {
@@ -615,6 +631,9 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
   }
 
   function claudeOn() { return config.claude_enabled !== false; }
+  function notifWanted() { return !!(config && config.notifications_enabled === true); }
+  // la sezione esiste solo se il Mac riesce davvero a leggere le notifiche (permesso concesso)
+  function notifOn() { return notifWanted() && !!(lastNotif && lastNotif.authorized === true); }
   function calOn() { return !!(config && config.calendar_enabled === true); }
   function contextualOn() { return !!(config && config.contextual_pages_enabled === true); }
 
@@ -626,8 +645,9 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
 
   function sectionList(forHome) {
     var list = [];
-    if (claudeOn()) { list.push({ key: 'claude', label: 'Claude', icon: VTAB_ICONS.claude, colors: VTAB_COLORS.claude, badge: true }); }
+    if (claudeOn()) { list.push({ key: 'claude', label: 'Claude', icon: VTAB_ICONS.claude, colors: VTAB_COLORS.claude, badge: 'claudeBadge' }); }
     if (calOn()) { list.push({ key: 'calendar', label: 'Calendario', icon: VTAB_ICONS.calendar, colors: VTAB_COLORS.calendar }); }
+    if (notifOn()) { list.push({ key: 'notif', label: 'Notifiche', icon: VTAB_ICONS.notif, colors: VTAB_COLORS.notif, badge: 'notifBadge' }); }
     for (var p = 0; p < config.pages.length; p++) {
       var pg = config.pages[p];
       if (forHome && pg.hide_on_home) { continue; }
@@ -654,12 +674,13 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
 
     if (page === 'claude' && !claudeOn()) { page = 'home'; }
     if (page === 'calendar' && !calOn()) { page = 'home'; }
+    if (page === 'notif' && !notifOn()) { page = 'home'; }
     if (typeof page === 'number' && !config.pages[page - 1]) { page = 'home'; }
 
     calHeight = CAL_HEIGHT;
     // in Home brano ed evento stanno gia' nei widget: fuori dalla barra in alto
     document.body.className = page === 'home' ? 'on-home' : page === 'calendar' ? 'on-calendar' : (pageIsPlayer() ? 'on-player' : '');
-    var views = [gridEl, claudeEl, calgridEl, homeEl, playerEl];
+    var views = [gridEl, claudeEl, calgridEl, homeEl, playerEl, notifEl];
     for (var v = 0; v < views.length; v++) {
       views[v].style.top = calHeight + 'px';
       views[v].style.bottom = tabH + 'px';
@@ -675,6 +696,9 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
       renderHome(W, H - tabH);
     } else if (page === 'claude') {
       claudeEl.style.display = 'block';
+    } else if (page === 'notif') {
+      notifEl.style.display = 'block';
+      renderNotifPage();
     } else if (page === 'calendar') {
       calgridEl.style.display = 'block';
       renderCalGrid();
@@ -731,7 +755,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
         tab.appendChild(tlabel);
         if (td.badge) {
           var badge = document.createElement('span');
-          badge.id = 'claudeBadge';
+          badge.id = td.badge;
           badge.className = 'tab-badge';
           badge.style.display = 'none';
           tab.appendChild(badge);
@@ -768,6 +792,18 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     homeRefs = {};
     var list = sectionList(true);
     if (!list.length) { return; }
+    // con le notifiche: Claude alto 3 righe, Lavoro 2, Notifiche sotto Calendario, Musica in fondo
+    var hasNotif = false;
+    for (var ni = 0; ni < list.length; ni++) {
+      if (list[ni].key === 'notif') { hasNotif = true; list.splice(ni, 1); break; }
+    }
+    if (hasNotif) {
+      var at = list.length;
+      for (var mi = 0; mi < list.length; mi++) {
+        if (typeof list[mi].key === 'number' && config.pages[list[mi].key - 1].music_player) { at = mi; break; }
+      }
+      list.splice(at, 0, { key: 'notif', label: 'Notifiche', icon: VTAB_ICONS.notif, colors: VTAB_COLORS.notif });
+    }
     var COLS = 3, GAPC = 14, M = 16;
     // griglia a occupazione: Claude alto 2 righe, player musica largo 2 colonne
     var used = {}, placed = [];
@@ -779,7 +815,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     for (var i = 0; i < list.length; i++) {
       var s = list[i];
       var span = (typeof s.key === 'number' && config.pages[s.key - 1].music_player) ? 2 : 1;
-      var rspan = s.key === 'claude' ? 2 : 1;
+      var rspan = s.key === 'claude' ? (hasNotif ? 3 : 2) : (hasNotif && typeof s.key === 'number' && span === 1 ? 2 : 1);
       var pos = 0;
       while (!free(Math.floor(pos / COLS), pos % COLS, span, rspan)) { pos++; }
       var r0 = Math.floor(pos / COLS), c0 = pos % COLS;
@@ -824,6 +860,9 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
       if (pl.s.key === 'claude') {
         homeRefs.claude = body; homeRefs.claudeRows = Math.max(1, Math.floor(bodyH / 66));
         homeRefs.claudeSig = null;
+      } else if (pl.s.key === 'notif') {
+        homeRefs.notif = body; homeRefs.notifRows = Math.max(1, Math.floor(bodyH / 40));
+        bindHomeNav(body, 'notif');
       } else if (pl.s.key === 'calendar') {
         homeRefs.cal = body; homeRefs.calRows = Math.max(1, Math.floor(bodyH / 40));
         bindHomeNav(body, 'calendar');
@@ -836,6 +875,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     renderHomeClaude();
     renderHomeCal();
     renderHomeMusic();
+    renderHomeNotif();
   }
 
   function brighten(hex, f) {
@@ -1634,6 +1674,107 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     }
   }
 
+  // --------------------------------------------------------------- notifiche del Mac
+  var NOTIF_REFRESH_MS = 15000;
+  var lastNotif = null;
+  var notifSeen = 0;
+  try { notifSeen = parseFloat(localStorage.getItem('notifSeen')) || 0; } catch (e) {}
+
+  function relTime(ts) {
+    var d = Math.max(0, Math.round(Date.now() / 1000 - ts));
+    if (d < 60) { return 'ora'; }
+    if (d < 3600) { return Math.floor(d / 60) + ' min fa'; }
+    if (d < 86400) { return Math.floor(d / 3600) + ' h fa'; }
+    var t = new Date(ts * 1000);
+    return pad2(t.getDate()) + '/' + pad2(t.getMonth() + 1) + ' ' + pad2(t.getHours()) + ':' + pad2(t.getMinutes());
+  }
+
+  function appColor(bundle) {
+    var h = 0;
+    for (var i = 0; i < bundle.length; i++) { h = (h * 31 + bundle.charCodeAt(i)) & 0xffff; }
+    return TILE_COLORS[h % TILE_COLORS.length];
+  }
+
+  function markNotifSeen() {
+    if (page !== 'notif' || !lastNotif || !lastNotif.items || !lastNotif.items.length) { return; }
+    var newest = lastNotif.items[0].time;
+    if (newest > notifSeen) {
+      notifSeen = newest;
+      try { localStorage.setItem('notifSeen', String(notifSeen)); } catch (e) {}
+    }
+  }
+
+  function updateNotifBadge() {
+    var b = document.getElementById('notifBadge');
+    if (!b) { return; }
+    var n = 0, items = (lastNotif && lastNotif.items) || [];
+    for (var i = 0; i < items.length; i++) { if (items[i].time > notifSeen) { n++; } }
+    if (n > 0) { b.textContent = n > 9 ? '9+' : n; b.style.display = 'block'; } else { b.style.display = 'none'; }
+  }
+
+  function notifProblem() {
+    if (!lastNotif) { return 'Carico…'; }
+    if (lastNotif.authorized === false) {
+      return 'Manca il permesso: sul Mac dai "Accesso completo al disco" a Python (vedi README).';
+    }
+    if (!lastNotif.items || !lastNotif.items.length) { return 'Nessuna notifica'; }
+    return '';
+  }
+
+  function renderNotifPage() {
+    markNotifSeen();
+    updateNotifBadge();
+    var sig = JSON.stringify(lastNotif) + '|' + window.innerWidth;
+    if (sig === notifEl._sig) { return; }
+    notifEl._sig = sig;
+    notifEl.innerHTML = '';
+    var msg = notifProblem();
+    if (msg) { mk('div', 'nempty', notifEl, msg); return; }
+    var colW = Math.floor((window.innerWidth - 16 * 2 - 14) / 2);
+    var items = lastNotif.items;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var card = mk('div', 'ncard glass', notifEl);
+      card.style.width = colW + 'px';
+      if (i % 2 === 0) { card.style.marginRight = '14px'; }
+      var head = mk('div', 'ncard-head', card);
+      var chip = mk('div', 'ncard-chip', head);
+      var c = appColor(it.bundle);
+      chip.style.background = 'linear-gradient(160deg, ' + c[0] + ', ' + c[1] + ')';
+      mk('span', 'ncard-chip-l', chip, (it.app || '?').charAt(0).toUpperCase());
+      mk('span', 'ncard-app', head, it.app);
+      mk('span', 'ncard-time', head, relTime(it.time));
+      if (it.title) { mk('div', 'ncard-title', card, it.title); }
+      if (it.subtitle) { mk('div', 'ncard-sub', card, it.subtitle); }
+      if (it.body) { mk('div', 'ncard-body', card, it.body); }
+    }
+  }
+
+  function renderHomeNotif() {
+    var body = homeRefs.notif;
+    if (!body) { return; }
+    body.innerHTML = '';
+    var msg = notifProblem();
+    if (msg) { mk('div', 'hempty', body, msg); return; }
+    var items = lastNotif.items;
+    for (var i = 0; i < items.length && i < homeRefs.notifRows; i++) {
+      homeRow(body, appColor(items[i].bundle)[0], items[i].app + ' · ' + (items[i].title || items[i].body), relTime(items[i].time));
+    }
+  }
+
+  function loadNotifications() {
+    if (!token || !config || !notifWanted()) { return; }
+    request('GET', '/api/notifications', null, function (status, data) {
+      if (status !== 200 || !data) { return; }
+      var wasOn = notifOn();
+      lastNotif = data;
+      if (notifOn() !== wasOn) { tabsSig = null; homeSig = null; render(); }
+      updateNotifBadge();
+      renderHomeNotif();
+      if (page === 'notif') { renderNotifPage(); }
+    });
+  }
+
   function loadMacStatus() {
     if (!token) { return; }
     request('GET', '/api/macstatus', null, function (status, data) {
@@ -1815,7 +1956,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     setTimeout(hideSafariBar, 600);
   }, false);
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) { loadConfig(); loadClaude(); loadCalendar(); loadNowPlaying(); loadMacStatus(); }
+    if (!document.hidden) { loadConfig(); loadClaude(); loadCalendar(); loadNowPlaying(); loadMacStatus(); loadNotifications(); }
   }, false);
   function scrollerOf(n) {
     while (n && n !== document.body) {
@@ -1847,6 +1988,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
   setInterval(loadCalendar, CAL_REFRESH_MS);
   setInterval(loadNowPlaying, NP_REFRESH_MS);
   setInterval(loadMacStatus, STAT_REFRESH_MS);
+  setInterval(loadNotifications, NOTIF_REFRESH_MS);
   setInterval(loadFrontmost, FRONTMOST_REFRESH_MS);
   setInterval(function () { refreshWidgetTexts('clock'); renderClockWidget(); }, CLOCK_WIDGET_MS);
   renderClockWidget();

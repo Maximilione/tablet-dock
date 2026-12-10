@@ -14,11 +14,14 @@ import os
 import re
 import secrets
 import shutil
+import plistlib
 import socket
+import sqlite3
 import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -188,6 +191,7 @@ def public_config(cfg):
         "pages": pages,
         "claude_enabled": cfg.get("claude_enabled", True) is not False,
         "calendar_enabled": cfg.get("calendar_enabled") is True,
+        "notifications_enabled": cfg.get("notifications_enabled") is True,
         "contextual_pages_enabled": cfg.get("contextual_pages_enabled") is True,
         "contextual_pages": cfg.get("contextual_pages") or {},
         "contextual_schedule": cfg.get("contextual_schedule") or [],
@@ -332,6 +336,69 @@ def _fetch_now_playing_artwork_locked():
 
 
 ARTWORK_MAX_PX = 360
+
+# --------------------------------------------------------------- notifiche del Mac
+# Il database del Centro Notifiche e' protetto: il Python che fa girare il servizio deve avere
+# "Accesso completo al disco". Solo lettura (mode=ro), nulla esce dal Mac se non verso l'iPad col token.
+NOTIF_DB = os.path.expanduser("~/Library/Group Containers/group.com.apple.usernoted/db2/db")
+MAC_EPOCH = 978307200  # 2001-01-01, origine delle date di macOS
+_APP_NAMES = {}
+
+
+def _app_display_name(bundle_id):
+    """Nome leggibile dell'app dal bundle id (Spotlight), con cache. Fallback: ultimo pezzo dell'id."""
+    if bundle_id in _APP_NAMES:
+        return _APP_NAMES[bundle_id]
+    name = bundle_id.rsplit(".", 1)[-1].replace("-", " ").title()
+    safe = re.sub(r"[^\w.\-]", "", bundle_id)
+    try:
+        res = subprocess.run(["mdfind", "kMDItemCFBundleIdentifier == '%s'" % safe],
+                             capture_output=True, text=True, timeout=3)
+        for line in (res.stdout or "").splitlines():
+            if line.endswith(".app"):
+                name = os.path.basename(line)[:-4]
+                break
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    _APP_NAMES[bundle_id] = name
+    return name
+
+
+def fetch_notifications(limit=40):
+    """Ultime notifiche consegnate. authorized=False se manca il permesso (database non apribile)."""
+    try:
+        uri = "file:%s?mode=ro" % urllib.parse.quote(NOTIF_DB)
+        conn = sqlite3.connect(uri, uri=True, timeout=2)
+        try:
+            rows = conn.execute(
+                "SELECT record.rec_id, app.identifier, record.delivered_date, record.data "
+                "FROM record JOIN app ON app.app_id = record.app_id "
+                "ORDER BY record.delivered_date DESC LIMIT ?", (limit,)).fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error as e:
+        return {"authorized": False, "error": str(e)}
+    items = []
+    for rec_id, bundle_id, delivered, data in rows:
+        try:
+            req = plistlib.loads(data).get("req") or {}
+        except Exception:  # ponytail: plist di formato inatteso -> notifica saltata, non l'intero elenco
+            continue
+        title = str(req.get("titl") or "")
+        body = str(req.get("body") or "")
+        if not title and not body:
+            continue
+        items.append({
+            "id": rec_id,
+            "app": _app_display_name(bundle_id or ""),
+            "bundle": bundle_id or "",
+            "title": title[:200],
+            "subtitle": str(req.get("subt") or "")[:200],
+            "body": body[:400],
+            "time": int((delivered or 0) + MAC_EPOCH),
+        })
+    return {"authorized": True, "items": items}
+
 
 _MEDIA_VERBS = {"playpause": "playpause", "next": "next track", "prev": "previous track"}
 
@@ -605,6 +672,18 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(art)
             return
+        if url.path == "/api/notifications":
+            if not self.authorized(query):
+                return self.send_json(403, {"ok": False, "error": "Token non valido"})
+            try:
+                cfg = load_config()
+            except (OSError, ValueError) as e:
+                return self.send_json(500, {"ok": False, "error": "config.json non valido: %s" % e})
+            if cfg.get("notifications_enabled") is not True:
+                return self.send_json(200, {"enabled": False})
+            data = fetch_notifications()
+            data["enabled"] = True
+            return self.send_json(200, data)
         if url.path == "/api/macstatus":
             if not self.authorized(query):
                 return self.send_json(403, {"ok": False, "error": "Token non valido"})
