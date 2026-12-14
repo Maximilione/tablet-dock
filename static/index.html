@@ -406,7 +406,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     <div id="pSource"></div>
     <div id="pCtrl">
       <div class="pbtn" id="pPrev"><span class="pglyph" style="-webkit-mask-image:url(/icons/skip-back.svg);mask-image:url(/icons/skip-back.svg)"></span></div>
-      <div class="pbtn main" id="pPlay"><span class="pglyph" style="-webkit-mask-image:url(/icons/play-pause.svg);mask-image:url(/icons/play-pause.svg)"></span></div>
+      <div class="pbtn main" id="pPlay"><span class="pglyph" style="-webkit-mask-image:url(/icons/play.svg);mask-image:url(/icons/play.svg)"></span></div>
       <div class="pbtn" id="pNext"><span class="pglyph" style="-webkit-mask-image:url(/icons/skip-forward.svg);mask-image:url(/icons/skip-forward.svg)"></span></div>
     </div>
   </div>
@@ -985,7 +985,9 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     var cmds = [['prev', 'skip-back.svg'], ['playpause', 'play-pause.svg'], ['next', 'skip-forward.svg']];
     for (var i = 0; i < cmds.length; i++) {
       var btn = mk('div', 'wctrlbtn hm-btn', ctrl);
-      maskStyle(mk('span', 'wctrlicon', btn), cmds[i][1]);
+      var ic = mk('span', 'wctrlicon', btn);
+      maskStyle(ic, cmds[i][1]);
+      if (cmds[i][0] === 'playpause') { homeRefs.mPlay = ic; }
       bindMusicBtn(btn, cmds[i][0]);
     }
     homeRefs.mArt = art;
@@ -993,6 +995,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
   }
 
   function renderHomeMusic() {
+    syncPlayIcons();
     if (!homeRefs.mTitle) { return; }
     var d = lastNowPlayingData;
     var on = !!(d && d.playing);
@@ -1000,6 +1003,14 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     homeRefs.mArtist.textContent = on ? (d.artist || '') : 'Avvia Musica o Spotify sul Mac';
     if (!on) { homeRefs.mArt.style.opacity = '0'; }
     homeRefs.musicCard.style.background = on && lastTintBg ? lastTintBg : '';
+  }
+
+  // tasto play/pausa: mostra l'azione disponibile (pausa se suona, play altrimenti)
+  function syncPlayIcons() {
+    var d = lastNowPlayingData;
+    var icon = d && d.playing && !d.paused ? 'pause.svg' : 'play.svg';
+    maskStyle(pPlayEl.firstChild, icon);
+    if (homeRefs.mPlay) { maskStyle(homeRefs.mPlay, icon); }
   }
 
   function homeRow(parent, dot, main, side) {
@@ -1095,7 +1106,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     pExtraEl.innerHTML = '';
     var pageIdx = page - 1;
     var all = (config.pages[pageIdx] && config.pages[pageIdx].buttons) || [];
-    var TRANSPORT = { 'skip-back.svg': 1, 'play-pause.svg': 1, 'skip-forward.svg': 1 };
+    var TRANSPORT = { 'skip-back.svg': 1, 'play-pause.svg': 1, 'play.svg': 1, 'pause.svg': 1, 'skip-forward.svg': 1 };
     var buttons = [], idxs = [];
     for (var bi = 0; bi < all.length; bi++) {
       if (all[bi] && !TRANSPORT[all[bi].icon]) { buttons.push(all[bi]); idxs.push(bi); }
@@ -1660,7 +1671,11 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     var base = el.className;
     onTap(el, function () { el.className = base + ' down'; }, function (fire) {
       el.className = base;
-      if (fire) { musicControl(cmd); }
+      if (fire) {
+        var d = lastNowPlayingData;
+        if (cmd === 'playpause' && d && d.playing) { d.paused = !d.paused; syncPlayIcons(); }
+        musicControl(cmd);
+      }
     });
   }
   bindMusicBtn(pPrevEl, 'prev');
