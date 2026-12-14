@@ -192,6 +192,7 @@ def public_config(cfg):
         "claude_enabled": cfg.get("claude_enabled", True) is not False,
         "calendar_enabled": cfg.get("calendar_enabled") is True,
         "notifications_enabled": cfg.get("notifications_enabled") is True,
+        "mail_enabled": cfg.get("mail_enabled") is True,
         "contextual_pages_enabled": cfg.get("contextual_pages_enabled") is True,
         "contextual_pages": cfg.get("contextual_pages") or {},
         "contextual_schedule": cfg.get("contextual_schedule") or [],
@@ -398,6 +399,56 @@ def fetch_notifications(limit=40):
             "time": int((delivered or 0) + MAC_EPOCH),
         })
     return {"authorized": True, "items": items}
+
+
+# --------------------------------------------------------------- mail non lette (Mail di Apple)
+# Basta il permesso Automazione per Mail, niente Accesso completo al disco. Mail tiene lo stato
+# "letto" sincronizzato col server, quindi una mail letta in un altro client (es. Spark) sparisce.
+_MAIL_SCRIPT = """
+set out to ""
+set nowD to current date
+tell application "Mail"
+  set ms to (messages of inbox whose read status is false)
+  set n to count of ms
+  set lim to n
+  if lim > 20 then set lim to 20
+  repeat with i from 1 to lim
+    set m to item i of ms
+    set out to out & (id of m) & (ASCII character 1) & (extract name from sender of m) & (ASCII character 1) & (subject of m) & (ASCII character 1) & (((date received of m) - nowD) as integer) & (ASCII character 2)
+  end repeat
+end tell
+return out
+"""
+_MAIL_CACHE = {"at": 0.0, "data": None}
+_MAIL_LOCK = threading.Lock()
+
+
+def fetch_mail():
+    """Mail non lette in Entrata (tutti gli account), piu' recenti prima; None se Mail non risponde.
+    ponytail: cache 10 s condivisa fra le richieste, AppleScript su Mail costa qualche secondo."""
+    with _MAIL_LOCK:
+        if _MAIL_CACHE["data"] is not None and time.time() - _MAIL_CACHE["at"] < 10:
+            return _MAIL_CACHE["data"]
+        try:
+            res = subprocess.run(["osascript", "-e", _MAIL_SCRIPT], capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if res.returncode != 0:
+            return None
+        now = time.time()
+        items = []
+        for rec in res.stdout.rstrip("\n").split("\x02"):
+            f = rec.split("\x01")
+            if len(f) != 4:
+                continue
+            try:
+                ts = int(now + int(f[3]))
+            except ValueError:
+                ts = int(now)
+            items.append({"id": "mail-" + f[0], "app": "Mail", "bundle": "com.apple.mail",
+                          "title": f[1][:200], "subtitle": "", "body": f[2][:400], "time": ts})
+        _MAIL_CACHE.update(at=now, data=items)
+        return items
 
 
 _MEDIA_VERBS = {"playpause": "playpause", "next": "next track", "prev": "previous track"}
@@ -679,9 +730,19 @@ class Handler(BaseHTTPRequestHandler):
                 cfg = load_config()
             except (OSError, ValueError) as e:
                 return self.send_json(500, {"ok": False, "error": "config.json non valido: %s" % e})
-            if cfg.get("notifications_enabled") is not True:
+            want_notif = cfg.get("notifications_enabled") is True
+            want_mail = cfg.get("mail_enabled") is True
+            if not want_notif and not want_mail:
                 return self.send_json(200, {"enabled": False})
-            data = fetch_notifications()
+            data = fetch_notifications() if want_notif else {"authorized": False}
+            if want_mail:
+                mail = fetch_mail()
+                if mail is not None:
+                    # le notifiche di Mail del Centro Notifiche sarebbero doppioni delle mail lette qui
+                    other = [i for i in data.get("items", []) if i["bundle"] != "com.apple.mail"]
+                    data["items"] = sorted(mail + other, key=lambda i: i["time"], reverse=True)
+                    data["authorized"] = True
+                    data["mail"] = True
             data["enabled"] = True
             return self.send_json(200, data)
         if url.path == "/api/macstatus":

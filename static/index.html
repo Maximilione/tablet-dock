@@ -375,6 +375,13 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
   -webkit-transition: opacity 0.25s, -webkit-transform 0.25s; transition: opacity 0.25s, transform 0.25s;
   -webkit-transform: translateY(-6px); transform: translateY(-6px);
 }
+/* avviso in alto per notifiche/mail nuove, stile banner iOS; tocco = apre Notifiche */
+#nbanner { position: absolute; left: 50%; top: 14px; width: 420px; margin-left: -210px; z-index: 20;
+  background: rgba(36,36,42,0.96); opacity: 0; pointer-events: none; touch-action: manipulation;
+  -webkit-transition: opacity 0.3s, -webkit-transform 0.3s; transition: opacity 0.3s, transform 0.3s;
+  -webkit-transform: translateY(-12px); transform: translateY(-12px); }
+#nbanner.show { opacity: 1; pointer-events: auto; -webkit-transform: translateY(0); transform: translateY(0); }
+#nbanner .ncard-body { -webkit-line-clamp: 2; }
 #toast.show { opacity: 1; -webkit-transform: translateY(0); transform: translateY(0); }
 #status {
   position: absolute; left: 0; right: 0; top: 40%; text-align: center;
@@ -418,6 +425,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
 <div id="tabs" class="glass"></div>
 <div id="status">Connessione al Mac…</div>
 <div id="toast" class="glass"></div>
+<div id="nbanner" class="ncard"></div>
 <div id="fpsCounter"></div>
 <script src="tokens.js"></script>
 <script>
@@ -641,7 +649,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
   }
 
   function claudeOn() { return config.claude_enabled !== false; }
-  function notifWanted() { return !!(config && config.notifications_enabled === true); }
+  function notifWanted() { return !!(config && (config.notifications_enabled === true || config.mail_enabled === true)); }
   // la sezione esiste solo se il Mac riesce davvero a leggere le notifiche (permesso concesso)
   function notifOn() { return notifWanted() && !!(lastNotif && lastNotif.authorized === true); }
   function calOn() { return !!(config && config.calendar_enabled === true); }
@@ -1793,8 +1801,48 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
     if (msg) { mk('div', 'hempty', body, msg); return; }
     var items = lastNotif.items;
     for (var i = 0; i < items.length && i < homeRefs.notifRows; i++) {
-      homeRow(body, appColor(items[i].bundle)[0], items[i].app + ' · ' + (items[i].title || items[i].body), relTime(items[i].time));
+      var it = items[i];
+      // mail: mittente · oggetto (il nome dell'app non aggiunge nulla)
+      var line = it.bundle === 'com.apple.mail' ? it.title + ' · ' + it.body : it.app + ' · ' + (it.title || it.body);
+      homeRow(body, appColor(it.bundle)[0], line, relTime(it.time));
     }
+  }
+
+  // banner per cio' che arriva mentre il deck e' aperto: al primo caricamento solo memorizza gli id
+  var notifKnown = null;
+  var bannerEl = document.getElementById('nbanner');
+  var bannerTimer = null;
+  onTap(bannerEl, null, function (fire) {
+    bannerEl.className = 'ncard';
+    if (fire && notifOn()) { lastManualTabAt = Date.now(); page = 'notif'; render(); }
+  });
+
+  function showBanner(it) {
+    bannerEl.innerHTML = '';
+    var head = mk('div', 'ncard-head', bannerEl);
+    var chip = mk('div', 'ncard-chip', head);
+    var c = appColor(it.bundle);
+    chip.style.background = 'linear-gradient(160deg, ' + c[0] + ', ' + c[1] + ')';
+    mk('span', 'ncard-chip-l', chip, (it.app || '?').charAt(0).toUpperCase());
+    mk('span', 'ncard-app', head, it.app);
+    mk('span', 'ncard-time', head, 'ora');
+    if (it.title) { mk('div', 'ncard-title', bannerEl, it.title); }
+    if (it.body) { mk('div', 'ncard-body', bannerEl, it.body); }
+    bannerEl.className = 'ncard show';
+    if (bannerTimer) { clearTimeout(bannerTimer); }
+    bannerTimer = setTimeout(function () { bannerEl.className = 'ncard'; }, 6000);
+  }
+
+  function checkNewNotif(items) {
+    var first = notifKnown === null, fresh = null;
+    if (first) { notifKnown = {}; }
+    for (var i = items.length - 1; i >= 0; i--) {
+      if (!notifKnown[items[i].id]) {
+        notifKnown[items[i].id] = 1;
+        if (!first) { fresh = items[i]; } // ciclo dal fondo: resta la piu' recente
+      }
+    }
+    if (fresh && page !== 'notif') { showBanner(fresh); }
   }
 
   function loadNotifications() {
@@ -1803,6 +1851,7 @@ body.on-player #npSeg, body.on-calendar #calSeg { display: none !important; }
       if (status !== 200 || !data) { return; }
       var wasOn = notifOn();
       lastNotif = data;
+      if (data.authorized && data.items) { checkNewNotif(data.items); }
       if (notifOn() !== wasOn) { tabsSig = null; homeSig = null; render(); }
       updateNotifBadge();
       renderHomeNotif();

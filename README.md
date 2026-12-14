@@ -112,6 +112,8 @@ Le righe impostate in `grid.rows` sono quelle visibili. Se i pulsanti sono di pi
 Le ultime notifiche del Mac (app, tempo, titolo, testo) su schede in due colonne, più un widget in Home. Il pallino rosso nel dock conta le nuove notifiche e si azzera quando apri la tab. Arrivano anche quelle di Teams, Slack, Mail eccetera.
 La sezione compare **solo se** il Mac riesce a leggerle, cioè se Python ha il permesso **Accesso completo al disco** (vedi [§5](#5-permessi-macos)). Si attiva con `"notifications_enabled": true` o dall'interruttore nella pagina di gestione.
 
+**Mail.** Con `"mail_enabled": true` (o l'interruttore Mail nella pagina di gestione) la sezione mostra anche le mail **non lette** in Entrata dall'app Mail del Mac, di tutti gli account. Non serve l'Accesso completo al disco: basta il permesso Automazione per Mail, chiesto alla prima lettura. Mail deve essere configurata (si apre da sola se è chiusa); una mail letta altrove, per esempio in Spark, sparisce perché lo stato letto si sincronizza. Quando arriva qualcosa di nuovo l'iPad mostra un banner in alto per 6 secondi: toccalo per aprire Notifiche.
+
 ### Musica (player a schermo intero)
 È una pagina con `"music_player": true`. Mostra copertina grande, titolo, artista e app, i tasti precedente, play/pausa e successivo, e sotto i pulsanti extra della pagina (oggi Volume −, Volume + e Audio muto).
 Lo sfondo prende il colore della copertina. In pausa la traccia resta visibile, con la scritta "In pausa".
@@ -176,6 +178,7 @@ Puoi modificarlo dalla pagina di gestione oppure a mano con un editor. Le modifi
 - `claude_enabled`: mostra la tab Claude. È attiva se la chiave manca.
 - `calendar_enabled`: mostra la tab Calendario.
 - `notifications_enabled`: mostra la sezione Notifiche, se il permesso c'è.
+- `mail_enabled`: aggiunge alla sezione Notifiche le mail non lette dell'app Mail.
 - `contextual_pages_enabled`: l'iPad cambia pagina da solo in base all'app in primo piano sul Mac (`contextual_pages`, nome app → nome pagina) oppure all'orario (`contextual_schedule`). Dopo un tocco manuale aspetta 15 secondi prima di cambiare di nuovo.
 
 ### Pagine
